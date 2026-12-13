@@ -8,7 +8,7 @@ Source abbreviations below are resolved in [COURSE_SOURCES.md](COURSE_SOURCES.md
 
 ### Added material: Lecture 9 and systematic model improvement
 
-Reviewed on 2026-12-06: `WPI_AnoDet_Lecture09_advanced_NNs (1).pdf` (112 physical pages) and `VERY IMPORTANT SYSTEMATIC MODEL IMPROVEMENT.ipynb`, both in `../references/`. These supplement the original six-lecture review above. The latest user request now authorizes model development in [modeling.ipynb](../modeling.ipynb).
+Reviewed on 2026-12-06: `WPI_AnoDet_Lecture09_advanced_NNs (1).pdf` (112 physical pages) and `VERY IMPORTANT SYSTEMATIC MODEL IMPROVEMENT.ipynb`, both in `../references/`. These supplement the original six-lecture review above. The latest user request now authorizes model development in [modeling.ipynb](../modeling_ki_generated.ipynb).
 
 - Lecture 9 pp. 77–81 distinguishes normal training, separate healthy validation for learning/checkpoint quality, and labeled normal/faulty validation for anomaly-detection model selection. Reserve the final test for frozen decisions (p. 109).
 - The systematic notebook uses healthy-validation MSE for checkpoints and labeled-development signed-residual AP for detector choices. It reports mean and SD across seeds 7, 42 and 123; the network project uses five seeds as requested.

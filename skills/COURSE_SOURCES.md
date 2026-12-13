@@ -502,7 +502,7 @@ Section titles below are taken from notebook headings to make original examples 
 ## Added sources reviewed on 2026-12-06
 
 - [Lecture 9: Advanced Regression Neural Networks](../references/WPI_AnoDet_Lecture09_advanced_NNs%20%281%29.pdf): 112 physical PDF pages. Text inspected. Key locations: p. 5 solution workflow; pp. 24–34 Ridge/FCNN and learning curves; pp. 43–67 temporal inductive bias and TCNs; pp. 77–81 training/clean-validation/labeled-validation roles; pp. 88–95 stability and controlled architecture/regularization decisions; pp. 96–100 error analysis; p. 109 final evaluation after selection.
-- [VERY IMPORTANT SYSTEMATIC MODEL IMPROVEMENT](../references/VERY%20IMPORTANT%20SYSTEMATIC%20MODEL%20IMPROVEMENT.ipynb): opening data protocol, healthy checkpoint selection, five-seed adaptation of its three-seed AP comparisons, Part I controlled changes, subsequent error-analysis interventions, smoothing experiments, and final 2025 test. Inspected as reference material; its wind-turbine experiments were not executed here. The network-flow adaptation is implemented and executed separately in [modeling.ipynb](../modeling.ipynb).
+- [VERY IMPORTANT SYSTEMATIC MODEL IMPROVEMENT](../references/VERY%20IMPORTANT%20SYSTEMATIC%20MODEL%20IMPROVEMENT.ipynb): opening data protocol, healthy checkpoint selection, five-seed adaptation of its three-seed AP comparisons, Part I controlled changes, subsequent error-analysis interventions, smoothing experiments, and final 2025 test. Inspected as reference material; its wind-turbine experiments were not executed here. The network-flow adaptation is implemented and executed separately in [modeling.ipynb](../modeling_ki_generated.ipynb).
 
 ## Coverage limits
 
