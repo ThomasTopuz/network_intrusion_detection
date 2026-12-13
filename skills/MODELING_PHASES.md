@@ -1,121 +1,121 @@
-# Arbeitsphasen in `model.ipynb`
+# Work phases in `model.ipynb`
 
-Protokoll der Überarbeitung von [model.ipynb](../model.ipynb), Stand 2026-12-13. Grundlage ist der 11-Schritte-Workflow aus Lecture 9 („Solution practice“): Daten und Aufgabe verstehen, einfaches Modell, evaluieren, **Fehler verstehen**, Verbesserungen ableiten, verbessertes Modell, vergleichen. Jede Änderung ist ein eigener, kleiner Commit.
+This is a log of the revision of [model.ipynb](../model.ipynb), as of 2026-12-13. It follows the 11-step workflow from Lecture 9 ("Solution practice"): understand the data and the task, build a simple model, evaluate it, **understand its errors**, derive improvements, build an improved model, and compare. Each change is its own small commit.
 
-Kennzahlen:
-- **AP** (Average Precision) ist die schwellenfreie Auswahlkennzahl (Lecture 9, S. 81).
-- **Diagnose-Cutoff:** 99. Perzentil der Normal-Scores in der Validierung, also etwa 1 % Fehlalarme. Das ist dieselbe Regel wie in den Kursnotebooks 07a und 09b.
-- **Fehlalarm (FP):** Normal-Eingabe über dem Cutoff.
-- **Verpasster DoS (FN):** DoS-Eingabe unter dem Cutoff.
+Metrics:
+- **AP** (average precision) is the threshold-free selection metric (Lecture 9, p. 81).
+- **Diagnostic cutoff:** the 99th percentile of the Normal validation scores, which gives about 1% false alarms. This is the same rule as in the course notebooks 07a and 09b.
+- **False alarm (FP):** a Normal input above the cutoff.
+- **Missed DoS (FN):** a DoS input below the cutoff.
 
-## Phase 0 – Vorbereitung
+## Phase 0 – Preparation
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `0912c7f` | Das KI-generierte Notebook heißt jetzt `modeling_ki_generated.ipynb`; die Links in `skills/` sind angepasst. |
+| `0912c7f` | The AI-generated notebook is now called `modeling_ki_generated.ipynb`, and the links in `skills/` are updated. |
 
-Außerhalb des Repos: Das Foto der Lecture-9-Folie heißt jetzt `Lecture09_solution_practice_11_step_workflow.jpeg`.
+Outside the repository, the photo of the Lecture 9 slide is now called `Lecture09_solution_practice_11_step_workflow.jpeg`.
 
-## Phase 1 – Fehleranalyse für jede Familie
+## Phase 1 – Error analysis for every family
 
-**Ziel:** Für jede Modellfamilie verstehen, *wo* sie bei der Diagnose-Schwelle versagt (Lecture 9, S. 96–100). Vorher gab es das nur für PCA und Autoencoder.
+**Goal:** for each model family, understand *where* it fails at the diagnostic cutoff (Lecture 9, pp. 96–100). Before this phase, only PCA and the autoencoder had an error analysis.
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `c278c9e` | `analyze_errors` funktioniert auch ohne Beiträge pro Merkmal. Das ist nötig für Familien wie Isolation Forest oder LOF, deren Score sich nicht auf Merkmale aufteilen lässt. |
-| `350d16f` | Die Hilfsfunktionen der Fehleranalyse stehen jetzt in den gemeinsamen Setup-Zellen statt im PCA-Abschnitt. |
-| `8267b21` | Fehleranalyse für lineare Regression (1.9); Recap 1.7 ausgefüllt. |
-| `93c45cf` | Fehleranalyse für Isolation Forest (3.4); Recap 3.2 ausgefüllt. |
-| `43f5447` | Fehleranalyse für LOF (4.5); Recap 4.3 ausgefüllt. |
-| `d88e05d` | Fehleranalyse für One-Class SVM (5.5); Recap 5.3 ausgefüllt. |
-| `406450a` | Fehleranalyse für das Gaussian Mixture Model (8.5); Recap 8.2 ausgefüllt. |
-| `1242b96` | Fehleranalyse für die logistische Regression als überwachten Vergleich (2.3). |
-| `6efc6a6` | Vergleich über alle Familien (9.1): Fehlerraten für auffällige Gruppen sowie Recall und Präzision bei Cutoffs am 95., 99. und 99,9. Perzentil. |
+| `c278c9e` | `analyze_errors` also works without per-feature contributions. Families such as Isolation Forest and LOF need this, because their score cannot be split by feature. |
+| `350d16f` | The error-analysis helpers moved from the PCA section to the shared setup cells. |
+| `8267b21` | Error analysis for linear regression (1.9); recap 1.7 filled in. |
+| `93c45cf` | Error analysis for Isolation Forest (3.4); recap 3.2 filled in. |
+| `43f5447` | Error analysis for LOF (4.5); recap 4.3 filled in. |
+| `d88e05d` | Error analysis for the One-Class SVM (5.5); recap 5.3 filled in. |
+| `406450a` | Error analysis for the Gaussian mixture model (8.5); recap 8.2 filled in. |
+| `1242b96` | Error analysis for logistic regression as the supervised benchmark (2.3). |
+| `6efc6a6` | Comparison across all families (9.1): error rates for the groups that stood out, plus recall and precision at cutoffs on the 95th, 99th and 99.9th percentiles. |
 
-Jede Analyse zeigt:
-- die Anzahl Fehlalarme und verpasster DoS,
-- die Gruppen mit der höchsten Fehlalarm- bzw. Verpasst-Rate,
-- Streudiagramme der Merkmalspaare mit allen Fehlern,
-- Beispiele und eine kurze Befundzelle.
+Each analysis shows:
+- the number of false alarms and missed DoS,
+- the groups with the highest false-alarm or miss rates,
+- scatter plots of feature pairs with every error overlaid,
+- examples and a short findings cell.
 
-Wichtigste Erkenntnisse:
-- **Leicht:** DoS auf Protokollen, die im Normal-Training nicht vorkommen. Fast alle Familien erkennen ihn, Isolation Forest nicht.
-- **Schwer:** DoS auf bekannten Protokollen, vor allem TCP/FIN und HTTP. Alle Familien verpassen ihn, auch das überwachte Modell. Das spricht für eine Grenze der 13 genutzten Merkmale.
-- **Fehlalarme** entstehen je nach Familie bei anderen seltenen Normal-Gruppen, z. B. ARP/CON, seltenen Protokollen oder UDP/INT.
+Main findings:
+- **Easy:** DoS on protocols that never occur in Normal training. Almost every family catches it, except Isolation Forest.
+- **Hard:** DoS on protocols that do occur in training, especially TCP/FIN and HTTP. Every family misses it, including the supervised model. This points to a limit of the 13 features in use.
+- **False alarms** come from different rare Normal groups depending on the family, for example ARP/CON, rare protocols or UDP/INT.
 
-Phase 1 ist über PR #1 (`f7c0498`) in `master` gemergt.
+Phase 1 was merged into `master` through PR #1 (`f7c0498`).
 
-## Phase 2 – Prüfung und Korrektur des Versuchsaufbaus
+## Phase 2 – Checking and correcting the experimental setup
 
-**Ziel:** Prüfen, ob die Zahlen belastbar sind, bevor verbessert wird. Phase 2 hat mehr als nur Kleinigkeiten korrigiert: Der Daten-Split wurde grundlegend umgebaut, und dadurch haben sich **alle Ergebnisse geändert**.
+**Goal:** check whether the numbers hold up before trying to improve them. Phase 2 was more than minor fixes: the data split was rebuilt from scratch, and as a result **every result changed**.
 
-### 2a – Texte an den Code angeglichen
+### 2a – Descriptions aligned with the code
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `b63725e` | Drei Beschreibungen waren falsch: der veraltete Split-Hinweis und die Contamination-Werte bei LOF und Isolation Forest. Contamination ändert die Scores nicht, also auch nicht die AP. |
+| `b63725e` | Three descriptions were wrong: the outdated split note and the contamination values for LOF and Isolation Forest. Contamination does not change the scores, and therefore not the AP either. |
 
-### 2b und 2c – Duplikate gefunden und ihre Wirkung gemessen
+### 2b and 2c – Duplicates found and their effect measured
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `4f334b5` | Duplikat-Diagnose: Im alten zufälligen Zeilen-Split wiederholten 77 % der DoS-Zeilen in Validierung und Test eine Eingabe aus `train_pool`. 24 Eingaben kamen mit beiden Labels vor. |
-| `e390212` | Auswertung nur auf Validierungszeilen ohne Duplikat. Der Recall der besten Familien fiel von 0,73–0,82 auf 0,12–0,27, und die Rangfolge der Familien änderte sich. |
+| `4f334b5` | Duplicate check: in the old random row split, 77% of the DoS rows in validation and test repeated an input from `train_pool`. 24 inputs occurred with both labels. |
+| `e390212` | Evaluation on validation rows without duplicates only. Recall of the leading families fell from 0.73–0.82 to 0.12–0.27, and the ranking of the families changed. |
 
-### Neuer Split nach Eingabegruppen
+### New split by input groups
 
-Entscheidung:
-- Identische Eingaben liegen immer im selben Teil des Splits.
-- Gruppen mit beiden Labels (24 Gruppen, 782 Zeilen) sind ausgeschlossen.
-- Das Training behält alle Zeilen.
-- Validierung und Test zählen jede Eingabe einmal.
-- Eine nach Zeilen gewichtete AP wird zusätzlich berichtet.
+Decision:
+- Identical inputs always fall into the same partition.
+- Groups with both labels (24 groups, 782 rows) are excluded.
+- Training keeps every row.
+- Validation and test count each distinct input once.
+- A row-weighted AP is reported as a secondary figure.
 
-Begründung: UNSW-NB15 hat keine Zeitstempel und keine Hosts, also ist das die stärkste mögliche Trennung. Die Wiederholungen stammen aus einem Testbed mit wenigen Angriffsskripten und spiegeln nicht nachweisbar den realen Verkehr.
+Rationale: UNSW-NB15 has no timestamps or host information, so this is the strongest separation available. The repeats come from a testbed with only a few attack scripts, and there is no evidence that they reflect real traffic.
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `272ccba` | Split umgebaut. |
-| `52eea17` … `36ceff0` | Je ein Commit pro Abschnitt (1–10): neue Ausgaben, Recaps und Befunde neu geschrieben. Abschnitt 9.2 ist jetzt der Vergleich mit der zeilengewichteten AP. |
+| `272ccba` | Split rebuilt. |
+| `52eea17` … `36ceff0` | One commit per section (1–10): new outputs, with recaps and findings rewritten. Section 9.2 is now the row-weighted AP comparison. |
 
-Folgen:
-- Die DoS-Quote in der Validierung sinkt von 15 % auf 5,6 %. Eine zufällige Rangfolge erreicht damit eine AP von 0,056.
-- Die Validierungs-AP der Novelty-Familien liegt jetzt zwischen 0,12 und 0,51, vorher zwischen 0,34 und 0,90.
-- Die Test-AP des Autoencoders liegt jetzt bei 0,545 ± 0,026, vorher bei 0,905.
+Consequences:
+- The DoS share in validation drops from 15% to 5.6%, so a random ranking now scores an AP of 0.056.
+- Validation AP of the novelty families is now 0.12 to 0.51, down from 0.34 to 0.90.
+- The autoencoder's test AP is now 0.545 ± 0.026, down from 0.905.
 
-### 2e – PCA-Scores geprüft
+### 2e – PCA scores checked
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `746e5ed` | Die winzigen PCA-Scores (etwa 1e-10) sind **keine Rundungsfehler**: Ein unabhängiger Löser liefert dieselbe AP. PCA mit 29 von 31 Komponenten wirkt aber fast nur als Detektor für seltene Kategorien. 98,8 % der Eingaben haben einen Score unter 1e-6, und innerhalb dieser Gruppe liegt die AP nur bei 0,125. |
+| `746e5ed` | The tiny PCA scores (about 1e-10) are **not rounding errors**: an independent solver gives the same AP. With 29 of 31 components, however, PCA works almost only as a detector for rare categories. 98.8% of inputs score below 1e-6, and within that group the AP is only 0.125. |
 
-### 2f – One-Class SVM offen getunt
+### 2f – One-Class SVM tuned in the open
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `1ce7255` | Der nicht nachvollziehbare Kandidat „previously tuned“ ist durch ein eigenes Grid ersetzt (unskaliert + RobustScaler). Das Log-Grid reicht jetzt bis gamma 1. Ergebnis: AP 0,250 → **0,499**, fast gleichauf mit dem Autoencoder (0,505 ± 0,027). Die One-Class SVM hat die niedrigste Verpasst-Rate (49 %), und bei DoS auf bekannten Protokollen ist sie klar die beste Familie. Das beste gamma liegt wieder am Rand des Grids. |
+| `1ce7255` | The untraceable "previously tuned" candidate is replaced by a grid of its own (raw values + RobustScaler). The log grid now goes up to gamma 1. Result: AP 0.250 → **0.499**, almost level with the autoencoder (0.505 ± 0.027). The One-Class SVM has the lowest miss rate (49%) and is clearly the best family on DoS over known protocols. The best gamma again lies at the edge of the grid. |
 
-### 2d – Test mit eingefrorenem Cutoff
+### 2d – Test with a frozen cutoff
 
-| Commit | Inhalt |
+| Commit | Change |
 |---|---|
-| `c19b7ea` | Der Cutoff wird pro Seed nur auf der Validierung festgelegt und unverändert auf den Test angewendet (10.1). Autoencoder auf dem Test: Fehlalarmrate 0,98 % ± 0,10 %, Recall 0,42 ± 0,03, Präzision 0,72 ± 0,01. Die 1%-Kalibrierung hält also auf neuen Eingaben. |
+| `c19b7ea` | The cutoff is set per seed on validation only and applied unchanged to the test (10.1). Autoencoder on the test: false-alarm rate 0.98% ± 0.10%, recall 0.42 ± 0.03, precision 0.72 ± 0.01. The 1% calibration therefore holds on new inputs. |
 
-Phase 2 liegt auf dem Branch `phase2-fixes` und ist noch nicht gemergt.
+Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 
-## Einschränkungen, die bestehen bleiben
+## Remaining limitations
 
-- Das Projekt hat die Daten und eine frühere Test-Aufteilung schon gesehen. Der Test ist daher nicht vollständig unberührt.
-- Fast identische Flows aus demselben Angriffslauf können weiterhin verschiedenen Teilen des Splits zugeordnet sein.
-- Der Diagnose-Cutoff wird auf denselben Normal-Eingaben der Validierung festgelegt, auf denen die Fehleranalyse rechnet. Unabhängig ist er nur auf dem Test (10.1).
-- Der finale Test ist im Code fest auf den Autoencoder verdrahtet. Die One-Class SVM liegt aber innerhalb der Seed-Streuung gleichauf.
+- The project has already seen the data and an earlier test partition, so the test is not completely untouched.
+- Near-identical flows from the same attack run can still end up in different partitions.
+- The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
+- The final test is hard-wired to the autoencoder in the code, but the One-Class SVM is level with it within the seed spread.
 
-## Phase 3 – Verbesserungen (offen)
+## Phase 3 – Improvements (open)
 
-Kandidaten, abgeleitet aus den Fehleranalysen:
+Candidates derived from the error analyses:
 
-1. **Weitere Spalten des Datensatzes:** TTLs (`sttl`, `dttl`), TCP-Fenster und Round-Trip-Zeiten (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mittlere Paketgrößen (`smean`, `dmean`), Jitter, Verlust und die Verbindungszähler (`ct_*`). Ziel sind die verpassten TCP/FIN- und HTTP-DoS. Bekannt ist, dass `sttl` und `ct_state_ttl` in UNSW-NB15 wegen der Aufzeichnung fast perfekt trennen. Bei ihnen ist zu prüfen, ob sie realistische Signale sind.
-2. **One-Class SVM:** gamma über 1 hinaus erweitern.
-3. **PCA:** Score nur auf den Zahlenmerkmalen, wie beim Autoencoder in 7.5.
-4. **Merkmal für unbekannte Kategorien:** hilft vor allem Isolation Forest.
-5. **Familienwahl:** Autoencoder oder One-Class SVM bewusst festlegen, bevor der finale Test erneut läuft.
+1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
+2. **One-Class SVM:** extend gamma beyond 1.
+3. **PCA:** a score on the numerical features only, as for the autoencoder in 7.5.
+4. **A flag for unseen categories:** mainly helps Isolation Forest.
+5. **Family choice:** decide deliberately between the autoencoder and the One-Class SVM before the final test runs again.
