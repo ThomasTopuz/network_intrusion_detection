@@ -291,6 +291,24 @@ The autoencoder's and Isolation Forest's gains pass the acceptance rule but vani
 
 The counters are the strongest group for a supervised model but harmful for novelty detection: DoS has low counter values (median 1) that are common among Normal flows. Linear regression adopts them by the rule (+0.0109, holds within positions), which is weak evidence given the margin and the questionable origin of the counters.
 
+#### Experiment D: combinations (notebook 9.8)
+
+Fixed before looking at the results: the Gaussian mixture with A + B (the only novelty family for which two groups each lowered the missed TCP/FIN DoS), and the supervised reference with A + C and A + B + C as an upper reference.
+
+- **Gaussian mixture A + B: rejected.** AP 0.6177 → 0.5902, missed TCP/FIN 542 → 571, AP within positions 0.7181 → 0.7077. It keeps B alone.
+- **Supervised reference (not a selection):**
+
+| Columns | AP | Missed TCP/FIN | AP same positions |
+|---|---:|---:|---:|
+| 13 base columns | 0.5354 | 702 | 0.6461 |
+| A | 0.6829 | 467 | 0.7119 |
+| B | 0.5427 | 655 | 0.6093 |
+| C | 0.7158 | 480 | 0.7946 |
+| A + C | 0.8101 | 292 | 0.8355 |
+| A + B + C | **0.8132** | 299 | 0.8410 |
+
+The columns together hold a lot of DoS information (0.81 for a supervised model); B adds almost nothing on top of A + C. The overview in notebook 9.9 lists the supervised reference with its 13 base columns in the main table and with every column group in a second table.
+
 #### Result of 3.2
 
 | Family | AP before 3.2 | AP after 3.2 | Extra columns |
@@ -304,7 +322,7 @@ The counters are the strongest group for a supervised model but harmful for nove
 | Linear regression | 0.3369 | **0.3478** | connection counters |
 | Isolation Forest | 0.3380 ± 0.0150 | 0.3380 ± 0.0150 | – |
 
-The further columns help a supervised model a lot but novelty detection only selectively, because in none of them is DoS unusual compared with Normal on its own. The planned revisits for Isolation Forest (single-feature extremes) and linear regression found no such column, as the screening predicted.
+The further columns help a supervised model a lot (up to 0.8132 with A + B + C) but novelty detection only selectively, because in none of them is DoS unusual compared with Normal on its own. The planned revisits for Isolation Forest (single-feature extremes) and linear regression found no such column, as the screening predicted.
 
 ### Candidates derived from the error analyses
 
