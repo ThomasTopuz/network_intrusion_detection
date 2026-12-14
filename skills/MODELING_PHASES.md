@@ -101,6 +101,21 @@ Consequences:
 |---|---|
 | `c19b7ea` | The cutoff is set per seed on validation only and applied unchanged to the test (10.1). Autoencoder on the test: false-alarm rate 0.98% ± 0.10%, recall 0.42 ± 0.03, precision 0.72 ± 0.01. The 1% calibration therefore holds on new inputs. |
 
+### How realistic are the duplicates, and how should they count?
+
+Repeated inputs are almost all tiny flows: 78% of repeated Normal rows and 89% of repeated DoS rows have at most two packets. For such flows, packet counts, bytes and a microsecond-rounded duration fix nearly all 13 features, so identical values are natural. Real networks have them too (DNS queries, SYNs to closed ports, ARP, health checks, floods). How *often* a pattern repeats is not realistic here: the largest DoS groups are one `unas` pattern (2 packets, 200 bytes, 3–10 µs) with up to 1,671 copies, which reflects how long the testbed ran a script. Merging the two CSV files is not the cause (only 451 of 4,051 repeated Normal groups and 135 of 1,043 DoS groups span both files).
+
+Two decisions are kept apart:
+
+- **Grouped split (leakage).** Needed for the supervised benchmark and for the question "does the model detect patterns it has not seen?". For novelty models it is slightly strict on the Normal side: a common Normal pattern whose copies all land in test looks artificially new (row-weighted test false-alarm rate 3.1% vs 0.98% per distinct input). Deduplicating only part of a group would not fix leakage, because one copy on each side is enough.
+- **Weighting in validation and test.** Identical inputs get identical scores, so repeats add weight, not evidence. Row weighting rests on about 20 effective DoS inputs (Kish), distinct inputs on 1,153, and 1 + log(count) on 821. The primary metric stays the distinct-input AP. `1 + log(count)` is the fixed secondary per-flow view (no free parameter, so it cannot be tuned to the results); a cap at k copies was rejected because k would be arbitrary.
+
+| Commit | Change |
+|---|---|
+| commit that adds this section | 9.2 reports the effective number of DoS inputs and AP under three weightings: distinct inputs, 1 + log(count) and row count. The autoencoder is the best novelty family and Isolation Forest the worst under all three; the AP level and the middle ranks (LOF, Gaussian mixture, PCA) depend on the weighting. |
+
+**For phase 3:** when new columns are added, keep grouping the split on the 13 current features (the coarser key prevents leakage for any larger feature set), but deduplicate validation and test on all features the models use. Otherwise the current rule (keep the first row of each group) drops rows that differ only in the new columns.
+
 Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 
 ## Remaining limitations
