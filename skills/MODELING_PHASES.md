@@ -132,5 +132,5 @@ Candidates derived from the error analyses:
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
 2. **One-Class SVM:** extend gamma beyond 1.
 3. **PCA:** a score on the numerical features only, as for the autoencoder in 7.5.
-4. **A flag for unseen categories:** mainly helps Isolation Forest.
+4. **Isolation Forest encoding:** a flag for unseen categories would not help, because Isolation Forest never splits on a feature that is constant in training (checked: 0 of 6,605 splits). Encoding each category by its training frequency is the candidate fix.
 5. **Family choice:** decide deliberately between the autoencoder and the One-Class SVM before the final test runs again.
