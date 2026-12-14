@@ -143,6 +143,8 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Feature policy.** TTL columns (`sttl`, `dttl`, `ct_state_ttl`) are excluded from the main models: in the training data they mark the attackers' subnet in the testbed (DoS `dttl` always 252, two thirds of Normal 29), not attack behaviour. `stcpb` and `dtcpb` (random sequence numbers) are excluded. Connection counters (`ct_*`) are tested last and labelled as questionable: DoS shows *fewer* recent connections than Normal (median 1 vs 4), which is implausible for a flood and depends on the testbed's record order.
 
+**Correction (checked on training data during 3.1).** The TCP handshake times (`tcprtt`, `synack`, `ackdat`) were planned as the first, "physically plausible" feature group. On TCP/FIN they look strongly separating (DoS median `tcprtt` 0.104 s vs Normal 0.001 s), but the gap comes from where a flow sits in the testbed: Normal flows from the same subnet as the attackers (`dttl` 252, 12,410 flows) have median `tcprtt` 0.151 s, *slower* than DoS; Normal flows from the other subnet (`dttl` 29, 24,333 flows) have 0.0007 s. 29% of Normal TCP/FIN flows are at least as slow as the typical DoS flow. The handshake times therefore mostly encode the same topology shortcut as the TTL columns. **Rule for 3.2:** before a feature group is tried on validation, check on the training data whether DoS is unusual compared with Normal *from the same subnet*; only groups that pass are tested, with the supervised benchmark as an upper reference.
+
 ### 3.1 Family-specific fixes with the current 13 features
 
 #### Isolation Forest
