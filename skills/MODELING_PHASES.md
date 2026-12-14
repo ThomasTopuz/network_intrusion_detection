@@ -143,6 +143,22 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Feature policy.** TTL columns (`sttl`, `dttl`, `ct_state_ttl`) are excluded from the main models: in the training data they mark the attackers' subnet in the testbed (DoS `dttl` always 252, two thirds of Normal 29), not attack behaviour. `stcpb` and `dtcpb` (random sequence numbers) are excluded. Connection counters (`ct_*`) are tested last and labelled as questionable: DoS shows *fewer* recent connections than Normal (median 1 vs 4), which is implausible for a flood and depends on the testbed's record order.
 
+### 3.1 Family-specific fixes with the current 13 features
+
+#### Isolation Forest
+
+**Why it is poorly suited here (notebook 3.5, commit `f1acff6`).** The forest scores a flow by how few random cuts isolate it. Checked on the fitted model: 87% of the cuts fall on the 10 numerical columns and only 12.9% on the 25 category columns, because most category columns are constant within a 256-flow sample and constant columns are never cut. The forest therefore mainly detects flows that are extreme in *one single* feature. This explains the error picture:
+
+- Rare Normal groups are extreme in single features (ARP: one packet, no duration, no reply; TCP/REQ: no return traffic) and sparse in a small sample, so they get the highest scores (ARP/CON median 0.674, above the cutoff 0.609) and take the false-alarm budget.
+- DoS over TCP/FIN or HTTP lies in the middle of every single feature and is unusual only in the combination, which axis-parallel cuts hardly capture (median 0.458, like Normal).
+- DoS on unseen protocols looks numerically like Normal one-way UDP traffic (0.533 vs 0.532); the unseen protocol shows only as "all zeros" in the category columns.
+
+**Change accepted (notebook 3.6): all Normal training flows per tree instead of 256.** Hypothesis: with more flows per tree, rare Normal groups form their own dense region and need more cuts. Tested 256, 4,096 and all 54,421 flows, five seeds each. Result: mean AP 0.1205 ± 0.0106 → **0.3380 ± 0.0150**; false alarms in the four target groups (ARP/CON, ARP/INT, OSPF/REQ, TCP/REQ) 161 → 74 of 256; recall at the cutoff 0.04 → 0.21. Both acceptance conditions hold. After the change (seed 42): TCP/REQ false alarms 70 → 10, but ARP/CON (28/29) and OSPF/REQ (23/23) stay flagged; unseen-protocol DoS still missed 175/198; TCP/FIN 649/781 missed.
+
+**Not tried yet:** encoding each category by its training frequency (unseen → 0). It was the fallback if the sample size did not help; it remains the candidate for the unseen-protocol DoS.
+
+**Revisit in 3.2:** the structural limit (single-feature extremes) is unchanged. New features in which DoS is extreme on its own (e.g. TCP handshake times) are the only way to reach the hard regime with this family; check this in step 3.2. Isolation Forest stays the weakest family together with linear regression (AP 0.338 vs 0.337).
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
