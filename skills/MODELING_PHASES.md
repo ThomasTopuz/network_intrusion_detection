@@ -238,6 +238,23 @@ Each further column is checked on `train_pool` only, in the hard regime TCP/FIN,
 
 Key finding: in no column does DoS lie outside the Normal range on its own (at most 6% of DoS rows). Isolation Forest and linear regression, which need single-feature extremes, can hardly gain; the density families may gain from new combinations. Validation keeps the same 20,615 inputs in every experiment, so results stay comparable (this replaces the earlier note that validation should be deduplicated on all used columns).
 
+#### Experiment A: loss, return packet size, jitter (notebook 9.4)
+
+Five columns (`sloss`, `dloss`, `dmean`, `sjit`, `djit`) added to every family with its current setting; the acceptance rule applied per family.
+
+| Family | AP current | AP with A | Missed TCP/FIN current → with A | Decision |
+|---|---:|---:|---:|---|
+| Logistic regression (supervised reference) | 0.5354 | **0.6829** | 702 → 467 | reference, not adopted |
+| One-Class SVM | 0.6974 | 0.6648 | 400 → 440 | rejected |
+| LOF family | 0.6510 | 0.6003 | 504 → 538 | rejected |
+| Gaussian mixture | 0.5710 ± 0.0217 | 0.5807 ± 0.0142 | 589 → 565 | rejected (gain below SD) |
+| Autoencoder | 0.5054 ± 0.0270 | 0.5160 ± 0.0213 | 645 → 575 | rejected (gain below SD) |
+| PCA | 0.3767 | **0.4074** | 740 → 724 | **accepted** (32 components) |
+| Isolation Forest | 0.3380 ± 0.0150 | 0.3352 ± 0.0161 | 661 → 692 | rejected |
+| Linear regression | 0.3369 | 0.3331 | 730 → 750 | rejected |
+
+The columns carry DoS information (supervised gain 0.15), but the novelty families can hardly use it. The leading families lose partly because gamma 20 and 5 neighbours were tuned for 35 columns; more columns enlarge all distances. Re-tuning them for the extended space would be a separate experiment.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
