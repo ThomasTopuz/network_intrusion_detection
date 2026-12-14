@@ -208,6 +208,18 @@ The single-target rows show that the returned-packet residual carries the most s
 
 **Revisit in 3.2:** gamma 20 is again the edge of the tested range, and inputs far from every support vector share the same maximum score (2.390, where the median detected DoS sits), so the ranking at the top is tied.
 
+#### Autoencoder
+
+**Training length and what the score sees (notebook 7.8, commit `8ece44e`).** Six of eight grid trials had their best checkpoint at the 80-epoch limit; the five seeds at 73–79; the checkpoint error was still falling. Missed TCP/FIN DoS scores 3.6 times higher than Normal TCP/FIN (median 0.0015 vs 0.0004; duration, source packets and return inter-packet time are reconstructed worst), but the cutoff (0.0096) is set higher by rare Normal contexts: OSPF/REQ 23/23, TCP/RST 16/18, ARP/CON 13/29, IGMP/INT 6/9 false alarms.
+
+**Change rejected (notebook 7.9, commit `1b9abb5`): train until early stopping (limit 80 → 300).** Training ends after 81–116 epochs; mean AP 0.5054 → 0.5023; rare-context false alarms 45 → 47; missed TCP/FIN 645 → 633. More training does not teach the rare contexts.
+
+**Change rejected (notebook 7.10): error relative to the context's typical Normal error** (median per protocol/state on Normal checkpoint rows, at least 20 rows, otherwise the global median). Mean AP 0.5054 → 0.4890; rare-context false alarms 45 → 32, but missed TCP/FIN 645 → 656. The rare contexts have fewer than 20 checkpoint rows and fall back to the global reference, while TCP/FIN gets a reference above the global one, which shrinks its DoS scores too.
+
+**Option (c), open — decide whether to pursue it:** oversample rare Normal contexts during training so they look familiar to the network. Artificial reweighting of the Normal data, an extension beyond the course; with 9–29 validation flows per rare context its effect would be hard to measure reliably.
+
+The autoencoder stays at AP 0.5054 ± 0.0270, fifth behind the One-Class SVM, the LOF family, the Gaussian mixture and the supervised benchmark. New features (step 3.2) remain its main lever.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
