@@ -220,6 +220,24 @@ The single-target rows show that the returned-packet residual carries the most s
 
 The autoencoder stays at AP 0.5054 ± 0.0270, fifth behind the One-Class SVM, the LOF family, the Gaussian mixture and the supervised benchmark. New features (step 3.2) remain its main lever.
 
+### 3.2 Further dataset columns
+
+#### Screening on training rows (notebook 9.3, commit that adds this section)
+
+Each further column is checked on `train_pool` only, in the hard regime TCP/FIN, and compared within the same testbed position (`sttl` / `dttl`, used only for the check). Two thirds of the Normal rows (33,542) come from position 31 / 29, which contains no DoS, so overall separation overstates what a column says about attacks. Separation is |2·AUC − 1|.
+
+| Group | Separation overall | Within position | DoS beyond Normal 1–99% | Decision |
+|---|---:|---:|---:|---|
+| Loss, return packet size, jitter (`sloss`, `dloss`, `dmean`, `sjit`, `djit`) | 0.15–0.32 | 0.21–0.39 | ≤ 5% | **A**, tested first |
+| TCP handshake (`tcprtt`, `synack`, `ackdat`) | 0.50–0.57 | 0.26–0.46, DoS *faster* | ≤ 0.4% | **B**, position-affected |
+| Connection counters (`ct_*` except `ct_state_ttl`) | 0.04–0.78 | 0.14–0.76 | ≤ 1.6% | **C**, questionable (fewer connections for DoS, record order) |
+| `smean` | 0.21 | 0.20 | 6% | excluded: 98.8% equal to `sbytes / spkts` |
+| Application (HTTP, FTP) | 0.02–0.32 | 0–0.35 | ≤ 4% | excluded: about 90% zeros |
+| TCP window, `is_sm_ips_ports` | 0 | – | 0% | excluded: no information |
+| TTL, `ct_state_ttl`, `stcpb`, `dtcpb` | – | – | – | excluded by the feature policy |
+
+Key finding: in no column does DoS lie outside the Normal range on its own (at most 6% of DoS rows). Isolation Forest and linear regression, which need single-feature extremes, can hardly gain; the density families may gain from new combinations. Validation keeps the same 20,615 inputs in every experiment, so results stay comparable (this replaces the earlier note that validation should be deduplicated on all used columns).
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
