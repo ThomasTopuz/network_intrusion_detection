@@ -123,7 +123,7 @@ Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 - The project has already seen the data and an earlier test partition, so the test is not completely untouched.
 - Near-identical flows from the same attack run can still end up in different partitions.
 - The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
-- The final test is hard-wired to the autoencoder in the code. After phase 3.1 the Gaussian mixture leads on validation, so section 10 must be made family-independent before the test runs again.
+- The final test is hard-wired to the autoencoder in the code. After the first phase 3.1 steps the LOF family (neighbour distance) and the Gaussian mixture lead on validation, so section 10 must be made family-independent before the test runs again.
 
 ## Phase 3 – Improvements (in progress, branch `phase3-improvements`)
 
@@ -169,10 +169,20 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Revisit in 3.2:** AP still rises at 16 clouds, the edge of the tested range. Check more clouds and the effect of new features in step 3.2.
 
+#### LOF
+
+**Where the extreme scores come from (notebook 4.6, commit `43e43b0`).** Phase 2 kept every Normal training row (54,421 rows, 46,709 distinct inputs). 2,129 rows have at least 20 identical copies, so their 20 neighbours lie at distance 0 and their local density is effectively infinite. Every validation input with such a neighbour scores in the billions: all 38 such Normal inputs were false alarms (19% of the budget), and 25 DoS inputs were detected only this way. Rare Normal groups are not a problem for LOF (ARP/CON, OSPF/REQ, TCP/REQ score near 1). The decisive finding: missed TCP/FIN DoS lies about 30 times farther from the nearest Normal training input than Normal TCP/FIN (median 0.194 vs 0.006), but LOF divides this by its neighbours' sparsity and scores it only 2.33 (cutoff 6.18).
+
+**Change accepted (notebook 4.7, commit `c8121e9`): fit on distinct Normal training inputs.** Same neighbour grid 5–150. AP 0.4450 → 0.4813 (10 neighbours); false alarms next to repeated rows 38 → 0; missed TCP/FIN DoS 672 → 630. Note: this applies to LOF only; the other families still train on every row.
+
+**Change accepted (notebook 4.8): score = distance to the 5th nearest distinct Normal input** instead of LOF's relative density (the k-th neighbour distance of course notebook 03a). AP 0.4813 → **0.6510**; missed TCP/FIN DoS 630 → 504; recall at the cutoff 0.33 → 0.51. After the change (seed 42): unseen-protocol DoS 0/198 missed (was 22), HTTP 309/403 missed, new weak spot UDP/INT one-way DoS (62/84 missed). The family keeps the name "LOF" in the comparisons, but its score is now the neighbour distance. It is the best family on validation, ahead of the Gaussian mixture (0.5710 ± 0.0217).
+
+**Revisit in 3.2:** AP rises towards fewer neighbours and 5 is the smallest value tested; check smaller values and the effect of new features in step 3.2.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
 2. **One-Class SVM:** extend gamma beyond 1.
 3. **PCA:** a score on the numerical features only, as for the autoencoder in 7.5.
 4. **Isolation Forest encoding:** a flag for unseen categories would not help, because Isolation Forest never splits on a feature that is constant in training (checked: 0 of 6,605 splits). Encoding each category by its training frequency is the candidate fix.
-5. **Family choice:** decide deliberately between the leading families (currently Gaussian mixture, autoencoder, One-Class SVM) before the final test runs again.
+5. **Family choice:** decide deliberately between the leading families (currently LOF family with neighbour distance, Gaussian mixture, autoencoder, One-Class SVM) before the final test runs again.
