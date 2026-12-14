@@ -187,6 +187,17 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Note for later (extension beyond the course):** Hotelling's T² measures the distance of a flow *within* the learned plane (squared projections divided by each component's variance) and is commonly combined with the reconstruction error. Not tried; worth testing once new features are added in step 3.2.
 
+#### Linear regression
+
+**What the residual sign shows (notebook 1.10, commit `7501486`).** The model predicts `log1p(dbytes)` from source-side measurements and context; the score is the absolute residual. Three groups: (1) detected DoS on unseen protocols has positive residuals, because an unseen protocol is coded like the reference protocol ARP and the formula extrapolates to an impossible negative prediction (median −3.97, observed 0) — detected by an extrapolation artefact; (2) detected DoS on seen protocols has negative residuals (median −2.54): the server answers less than expected; (3) 68% of false alarms also have negative residuals, mainly large TCP/FIN uploads (68 KB sent, 1.5 KB returned) that the linear formula cannot represent. The hard regime is invisible: TCP/FIN DoS has median residual −0.17, smaller than the typical Normal deviation (0.45).
+
+**Changes rejected (notebook 1.11).** All against AP 0.3369:
+- (a) only positive residuals: AP 0.2572 (loses the seen-protocol DoS).
+- (b) only negative residuals: AP 0.1209 (loses all unseen-protocol DoS, keeps the upload false alarms).
+- (c) four return-side targets (`dbytes`, `dpkts`, `dload`, `dinpkt`), standardized residuals, mean of squares (course notebook 07b): AP 0.3367, missed TCP/FIN 730 → 743.
+
+The single-target rows show that the returned-packet residual carries the most signal (AP 0.3502); `dbytes` + `dpkts` together reach 0.3660 with 699 missed TCP/FIN DoS. This variant was found after looking at the validation results and is therefore **not adopted**; adopting it would be a decision taken on the validation set itself. Linear regression is, like Isolation Forest, structurally limited to linear relationships, which the hard regime follows.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
