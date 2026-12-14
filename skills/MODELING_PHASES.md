@@ -125,9 +125,25 @@ Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 - The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
 - The final test is hard-wired to the autoencoder in the code, but the One-Class SVM is level with it within the seed spread.
 
-## Phase 3 – Improvements (open)
+## Phase 3 – Improvements (in progress, branch `phase3-improvements`)
 
-Candidates derived from the error analyses:
+### 3.0 Protocol, fixed before any experiment
+
+| Commit | Change |
+|---|---|
+| `b997317` | Final test locked: `RUN_FINAL_TEST = False` in section 10. Test stays unscored until the final family is chosen; it then runs exactly once. |
+| `ac1528b` | Corrected the claim that an unseen-category flag would help Isolation Forest. |
+
+**Acceptance rule.** One change per experiment (Lecture 9 workflow: observed error → hypothesis → one change → compare → accept or reject). A change is accepted only if both hold:
+
+1. **Primary metric:** mean validation AP on distinct inputs improves by more than the seed SD of the current setting; for deterministic families (SD = 0), by more than 0.01.
+2. **Mechanism:** the error group the change targets moves in the expected direction (e.g. fewer false alarms on the group the hypothesis names). An AP gain without this is reported as unexplained, not as support for the hypothesis.
+
+The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; it does not decide. Rejected changes stay documented with their numbers. Each experiment reuses the same validation set, so experiments are kept few and justified by an observed error rather than broad grids; the more of them, the more optimistic the validation numbers become.
+
+**Feature policy.** TTL columns (`sttl`, `dttl`, `ct_state_ttl`) are excluded from the main models: in the training data they mark the attackers' subnet in the testbed (DoS `dttl` always 252, two thirds of Normal 29), not attack behaviour. `stcpb` and `dtcpb` (random sequence numbers) are excluded. Connection counters (`ct_*`) are tested last and labelled as questionable: DoS shows *fewer* recent connections than Normal (median 1 vs 4), which is implausible for a flood and depends on the testbed's record order.
+
+### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
 2. **One-Class SVM:** extend gamma beyond 1.
