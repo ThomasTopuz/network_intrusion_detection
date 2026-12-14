@@ -123,7 +123,7 @@ Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 - The project has already seen the data and an earlier test partition, so the test is not completely untouched.
 - Near-identical flows from the same attack run can still end up in different partitions.
 - The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
-- The final test is hard-wired to the autoencoder in the code, but the One-Class SVM is level with it within the seed spread.
+- The final test is hard-wired to the autoencoder in the code. After phase 3.1 the Gaussian mixture leads on validation, so section 10 must be made family-independent before the test runs again.
 
 ## Phase 3 – Improvements (in progress, branch `phase3-improvements`)
 
@@ -159,10 +159,20 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Revisit in 3.2:** the structural limit (single-feature extremes) is unchanged. New features in which DoS is extreme on its own (e.g. TCP handshake times) are the only way to reach the hard regime with this family; check this in step 3.2. Isolation Forest stays the weakest family together with linear regression (AP 0.338 vs 0.337).
 
+#### Gaussian mixture
+
+**What it has learned (notebook 8.6, commit `d5b64fb`).** The four clouds are sorted by category, not by behaviour (cloud 0, 66% of Normal training, is 100% TCP/FIN). Inside each cloud most 0/1 category columns never change, so their variance is the floor `reg_covar = 1e-4` (18 of 25 columns in cloud 0). A deviation of 1 in such a column counts as 100 standard deviations. Consequences: every flow whose category combination fits no cloud scores in the thousands, which catches all DoS on unseen protocols (median 1,438 vs cutoff −37.3) but also flags rare Normal combinations (IGMP/INT, TCP/RST, OSPF/REQ, ARP/CON). When the categories fit, only the numbers decide, and there DoS looks Normal (−80.6 vs −83.2 for Normal TCP/FIN).
+
+**Change rejected (notebook 8.7, commit `7a66756`): higher variance floor.** `reg_covar` 1e-4, 1e-3, 1e-2, 1e-1, five seeds each. AP falls at every step (0.4097 → 0.3954 → 0.3414 → 0.1903); target-group false alarms drop only at 0.1 (60 → 33 of 79) while recall falls from 0.33 to 0.11. The hypothesis is not supported: the large mismatch penalty causes the rare-group false alarms but is also what detects unseen and rare-protocol DoS.
+
+**Change accepted (notebook 8.8): 16 clouds instead of 4.** 2, 4, 8 and 16 components at the floor 1e-4, five seeds each. Mean AP 0.4097 ± 0.0259 → **0.5710 ± 0.0217**; target-group false alarms 60 → 37 of 79; recall at the cutoff 0.33 → 0.44. After the change (seed 42): ARP/CON false alarms 24 → 6 of 29, OSPF/REQ and TCP/RST below 5; IGMP/INT (9/9) stays flagged; unseen-protocol DoS still 0/198 missed; TCP/FIN 546/781 and HTTP 306/403 missed (was 717 and 387). The Gaussian mixture is now the best family on validation, ahead of the supervised benchmark (0.5354) and the autoencoder (0.5054 ± 0.0270).
+
+**Revisit in 3.2:** AP still rises at 16 clouds, the edge of the tested range. Check more clouds and the effect of new features in step 3.2.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
 2. **One-Class SVM:** extend gamma beyond 1.
 3. **PCA:** a score on the numerical features only, as for the autoencoder in 7.5.
 4. **Isolation Forest encoding:** a flag for unseen categories would not help, because Isolation Forest never splits on a feature that is constant in training (checked: 0 of 6,605 splits). Encoding each category by its training frequency is the candidate fix.
-5. **Family choice:** decide deliberately between the autoencoder and the One-Class SVM before the final test runs again.
+5. **Family choice:** decide deliberately between the leading families (currently Gaussian mixture, autoencoder, One-Class SVM) before the final test runs again.
