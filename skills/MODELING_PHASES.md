@@ -123,7 +123,7 @@ Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 - The project has already seen the data and an earlier test partition, so the test is not completely untouched.
 - Near-identical flows from the same attack run can still end up in different partitions.
 - The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
-- The final test is hard-wired to the autoencoder in the code. After the first phase 3.1 steps the LOF family (neighbour distance) and the Gaussian mixture lead on validation, so section 10 must be made family-independent before the test runs again.
+- The final test is hard-wired to the autoencoder in the code. After the first phase 3.1 steps the One-Class SVM, the LOF family (neighbour distance) and the Gaussian mixture lead on validation, so section 10 must be made family-independent before the test runs again.
 
 ## Phase 3 – Improvements (in progress, branch `phase3-improvements`)
 
@@ -200,10 +200,18 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 The single-target rows show that the returned-packet residual carries the most signal (AP 0.3502); `dbytes` + `dpkts` together reach 0.3660 with 699 missed TCP/FIN DoS. This variant was found after looking at the validation results and is therefore **not adopted**; adopting it would be a decision taken on the validation set itself. Linear regression is, like Isolation Forest, structurally limited to linear relationships, which the hard regime follows.
 
+#### One-Class SVM
+
+**What the boundary measures (notebook 5.6, commit `f83dd39`).** The boundary is carried by 839 support vectors (1.5% of Normal training flows). Misses are TCP/FIN DoS (503) and one-way UDP/INT DoS (63). Missed TCP/FIN DoS lies at a median 5th-neighbour distance of 0.162 from Normal training inputs (typical Normal: 0.013), but at gamma 1 a support vector keeps 91% of its influence at distance 0.3, so the boundary encloses these flows.
+
+**Change accepted (notebook 5.7): narrower kernel, gamma 20 and nu 0.05.** Gamma 1, 2, 5, 10, 20 with nu 0.01–0.1 on log inputs. AP 0.4994 → **0.6974**; missed TCP/FIN DoS 503 → 400; recall at the cutoff 0.51 → 0.59. At gamma 20 a support vector reaches about 0.22, the scale of the gap; the boundary uses 4,405 support vectors. After the change: lowest miss rate of all families (40.6%); unseen-protocol DoS 0/198 missed; HTTP 264/403; one-way UDP/INT DoS stays the weak spot (65/84). The One-Class SVM is now the best family on validation, ahead of the LOF family (0.6510).
+
+**Revisit in 3.2:** gamma 20 is again the edge of the tested range, and inputs far from every support vector share the same maximum score (2.390, where the median detected DoS sits), so the ranking at the top is tied.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
-2. **One-Class SVM:** extend gamma beyond 1.
+2. **One-Class SVM:** gamma extended to 20 in 5.7 (accepted); beyond 20 and the tied maximum score remain open.
 3. **PCA:** a score on the numerical features only was tested in 6.7 and rejected; Hotelling's T² remains a later option.
 4. **Isolation Forest encoding:** a flag for unseen categories would not help, because Isolation Forest never splits on a feature that is constant in training (checked: 0 of 6,605 splits). Encoding each category by its training frequency is the candidate fix.
-5. **Family choice:** decide deliberately between the leading families (currently LOF family with neighbour distance, Gaussian mixture, autoencoder, One-Class SVM) before the final test runs again.
+5. **Family choice:** decide deliberately between the leading families (currently One-Class SVM, LOF family with neighbour distance, Gaussian mixture, autoencoder) before the final test runs again.
