@@ -123,9 +123,10 @@ Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 - The project has already seen the data and an earlier test partition, so the test is not completely untouched.
 - Near-identical flows from the same attack run can still end up in different partitions.
 - The diagnostic cutoff is set on the same Normal validation inputs the error analysis runs on. It is only independent on the test (10.1).
-- The final test is hard-wired to the autoencoder in the code. After the first phase 3.1 steps the One-Class SVM, the LOF family (neighbour distance) and the Gaussian mixture lead on validation, so section 10 must be made family-independent before the test runs again.
+- Resolved in 3.3: the final test was hard-wired to the autoencoder; section 10 is now family-independent.
+- Validation was reused for about fifteen accepted or rejected experiments in phase 3, so validation numbers are optimistic; the single test run is the unbiased estimate for this split.
 
-## Phase 3 – Improvements (in progress, branch `phase3-improvements`)
+## Phase 3 – Improvements (branch `phase3-improvements`)
 
 ### 3.0 Protocol, fixed before any experiment
 
@@ -323,6 +324,28 @@ The columns together hold a lot of DoS information (0.81 for a supervised model)
 | Isolation Forest | 0.3380 ± 0.0150 | 0.3380 ± 0.0150 | – |
 
 The further columns help a supervised model a lot (up to 0.8132 with A + B + C) but novelty detection only selectively, because in none of them is DoS unusual compared with Normal on its own. The planned revisits for Isolation Forest (single-feature extremes) and linear regression found no such column, as the screening predicted.
+
+### 3.3 Family choice and final test (notebook section 10)
+
+| Commit | Change |
+|---|---|
+| `75c7121` | Section 10 made family-independent: the novelty family with the highest mean validation AP is chosen, and each family's pipeline is frozen as a function. Before test is touched, every function must reproduce its family's validation scores (largest difference 4e-7, Gaussian mixture). Test still locked. |
+| this commit | `RUN_FINAL_TEST = True`, test scored once. |
+
+**Chosen family: One-Class SVM** (gamma 20, nu 0.05, 13 base columns; validation AP 0.6974, ahead of the LOF family at 0.6510).
+
+| Test result (run once) | Value |
+|---|---:|
+| Test AP (distinct inputs) | **0.7399** |
+| Test AP, 1 + log(count) | 0.8307 |
+| Test AP, row-weighted | 0.8038 |
+| False-alarm rate at the frozen validation cutoff | 1.16% |
+| Recall / precision at that cutoff | 0.63 / 0.76 |
+| Row-weighted recall / false-alarm rate | 0.93 / 3.2% |
+| Missed DoS: unseen protocols / seen protocols | 0 of 136 / 254 of 555 |
+| Missed DoS: TCP/FIN / HTTP | 223 of 461 / 156 of 257 |
+
+For comparison: the autoencoder at the end of phase 2 reached test AP 0.5454 ± 0.026 and recall 0.42. The hard regime (DoS over seen protocols, especially TCP/FIN and HTTP) remains the main weakness.
 
 ### Candidates derived from the error analyses
 
