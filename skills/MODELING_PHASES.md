@@ -255,6 +255,23 @@ Five columns (`sloss`, `dloss`, `dmean`, `sjit`, `djit`) added to every family w
 
 The columns carry DoS information (supervised gain 0.15), but the novelty families can hardly use it. The leading families lose partly because gamma 20 and 5 neighbours were tuned for 35 columns; more columns enlarge all distances. Re-tuning them for the extended space would be a separate experiment.
 
+#### Experiment B: TCP handshake times (notebook 9.5)
+
+`tcprtt`, `synack`, `ackdat` added; families that adopted A (PCA) refit with A + B; linear regression gets only `ackdat`. Because the group is position-affected, an extra check was fixed before looking at it: the gain must also hold on the 7,227 validation inputs from testbed positions that contain DoS.
+
+| Family | AP current | AP with B | Missed TCP/FIN | AP same positions: current → with B | Decision |
+|---|---:|---:|---:|---:|---|
+| Logistic regression (supervised reference) | 0.5354 | 0.5427 | 702 → 655 | 0.6461 → 0.6093 | reference |
+| One-Class SVM | 0.6974 | 0.6132 | 400 → 511 | 0.7945 → 0.6480 | rejected |
+| LOF family | 0.6510 | 0.5318 | 504 → 530 | 0.7729 → 0.5732 | rejected |
+| **Gaussian mixture** | 0.5710 ± 0.0217 | **0.6177 ± 0.0162** | 589 → 542 | 0.6881 → **0.7181** | **accepted** |
+| Autoencoder | 0.5054 ± 0.0270 | 0.5545 ± 0.0345 | 645 → 552 | 0.6592 → 0.6367 | rejected: position shortcut |
+| PCA (A + B) | 0.4074 | 0.4189 | 724 → 724 | 0.5399 → 0.5251 | rejected |
+| Isolation Forest | 0.3380 ± 0.0150 | 0.3828 ± 0.0118 | 661 → 648 | 0.5871 → 0.5666 | rejected: position shortcut |
+| Linear regression | 0.3369 | 0.3462 | 730 → 727 | 0.5239 → 0.5149 | rejected |
+
+The autoencoder's and Isolation Forest's gains pass the acceptance rule but vanish within the positions: they come from recognising where a flow sits in the testbed (slow handshakes where similar Normal flows have almost none), not the attack. This confirms the screening concern about the handshake times.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
