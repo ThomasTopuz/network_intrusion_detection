@@ -114,7 +114,7 @@ Two decisions are kept apart:
 |---|---|
 | commit that adds this section | 9.2 reports the effective number of DoS inputs and AP under three weightings: distinct inputs, 1 + log(count) and row count. The autoencoder is the best novelty family and Isolation Forest the worst under all three; the AP level and the middle ranks (LOF, Gaussian mixture, PCA) depend on the weighting. |
 
-**For phase 3:** when new columns are added, keep grouping the split on the 13 current features (the coarser key prevents leakage for any larger feature set), but deduplicate validation and test on all features the models use. Otherwise the current rule (keep the first row of each group) drops rows that differ only in the new columns.
+**For phase 3:** when new columns are added, keep grouping the split on the 13 current features (the coarser key prevents leakage for any larger feature set). *Revised in 3.2:* validation and test keep the same distinct inputs as now, so experiments with and without new columns are evaluated on the same rows; only model-side deduplication (the LOF family's training rows) uses all columns the model sees.
 
 Phase 2 lives on the `phase2-fixes` branch and has not been merged yet.
 
