@@ -1,0 +1,17 @@
+# Matches the exploration deck (Network_Intrusion_Exploration.pptx): Arial, navy text, Okabe-Ito blue/orange.
+basis: klar
+name: NID modeling
+lang: en-GB
+fonts:
+  heading: Arial
+  body: Arial
+colors:
+  bg: FFFFFF
+  fg: 152C43
+  muted: 586A7A
+  surface: F0F4F7
+  accent: "0072B2"
+  accent2: D55E00
+  dark: 152C43
+  scrim: "000000"
+  series: ["0072B2", D55E00, "009E73", CC79A7, 56B4E9, E69F00]

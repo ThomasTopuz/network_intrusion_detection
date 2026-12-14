@@ -1,0 +1,378 @@
+meta:
+  filename: Network_Intrusion_Modeling
+  title: "Detecting DoS as novelty: an honest evaluation first"
+  subtitle: UNSW-NB15 · Normal vs DoS · modeling and evaluation
+  authors: [Thomas Topuz, Sebastian Hagemann, Max Seifert]
+  event: AI Methods for Anomaly Detection · presentation 2
+  date: 2026-12-15
+  lang: en-GB
+  footer_text: UNSW-NB15  •  Modeling and evaluation
+  time_limit_seconds: 600
+  bildnachweis: aus
+  credit: eigen
+  core_message: |
+    Following the Lecture 9 workflow, a leakage-free split and error-driven changes give a
+    One-Class SVM with test AP 0.74 at about 1% false alarms; DoS on familiar protocols
+    remains unsolved.
+  arc: |
+    Problem-solving with a turn (story-patterns.md). Setup: novelty detection and the course
+    workflow. It looks solved (AP up to 0.90) — the turn: 77% of validation DoS repeated
+    training inputs. The honest baseline is much lower; error analysis finds one shared failure;
+    targeted, accepted-or-rejected changes and a feature screen (with a testbed shortcut caught)
+    lead to a single test run. Close on what can and cannot be claimed.
+  references:
+    - {key: L9, cite: "Lecture 9, Advanced regression neural networks: p. 5 solution workflow, p. 81 AP, pp. 96–100 error analysis"}
+    - {key: N03a, cite: "Course notebook 03a: k-th nearest-neighbour distance"}
+    - {key: N07b, cite: "Course notebook 07b: residuals per sensor"}
+    - {key: Deck 1, cite: "Our exploration deck, slides 12–14 (repeated measurements, conflicting labels, task)"}
+    - {key: model.ipynb, cite: "Our notebook model.ipynb, sections 1–10 (executed, branch phase3-improvements)"}
+    - {key: Log, cite: "skills/MODELING_PHASES.md: all experiments, decisions and numbers"}
+    - {key: UNSW-NB15, cite: "Moustafa, N. and Slay, J. (2015): UNSW-NB15, MilCIS 2015"}
+  qa:
+    - q: Why not keep the random split and just report it?
+      a: |
+        Identical inputs on both sides measure recognition, not detection of new traffic; on fresh
+        inputs recall fell from 0.73–0.82 to 0.12–0.27 and the family ranking changed.
+    - q: Isn't the validation set overused?
+      a: |
+        Yes, about fifteen experiments; that is why test stayed locked and was scored once, and
+        why we report validation numbers as optimistic.
+    - q: Why is the supervised model not the answer?
+      a: |
+        It reaches 0.81 with all columns, but it learns this testbed's DoS; novelty detection
+        must work without attack labels. Its value here is as an upper reference.
+
+budget:
+  words_per_slide: 35
+  bullets_per_slide: 4
+  visual_share: 0.8
+  wpm: 130
+
+slides:
+  - layout: title
+    title: "Detecting DoS as novelty: an honest evaluation first"
+    subtitle: UNSW-NB15 · Normal vs DoS · modeling and evaluation · Group 11
+    speaker: Thomas
+    beat: Setup
+    notes: |
+      In our first presentation we explored the data and framed the task: find flows that
+      differ from similar normal traffic. Today we show how we modelled it. The short version:
+      our first numbers were too good, we found out why, and the honest numbers are lower but
+      trustworthy. We end with one test run of the chosen detector and with what we can and
+      cannot claim from it.
+
+  - layout: visual
+    id: workflow
+    title: We followed the Lecture 9 workflow from split to a single test
+    image: assets/c7_workflow.png
+    alt: "Process diagram: grouped split with Normal-only training, eight families compared by AP, error analysis at 1% false alarms, targeted changes accepted or rejected, then one test"
+    cite: L9
+    speaker: Thomas
+    beat: Setup
+    notes: |
+      Every model is trained on Normal traffic only, so it has to recognise DoS as unusual
+      without ever seeing an attack. We tried eight families from the course: linear regression
+      residuals, Isolation Forest, LOF, One-Class SVM, PCA, an autoencoder and a Gaussian
+      mixture, plus logistic regression as a supervised reference. Average precision is our
+      threshold-free selection metric, as on Lecture 9 page 81. For the error analysis we fix
+      one cutoff per model, the 99th percentile of Normal validation scores, so about one
+      percent false alarms, and ask which groups of traffic are missed.
+    transition: With this set-up, the first round looked very good.
+
+  - layout: visual
+    id: random-split
+    title: Eight detector families first looked strong, with validation AP up to 0.90
+    image: assets/c1_random_split_ap.png
+    alt: "Bar chart: validation AP on the first random row split, 0.73 to 0.90 for six novelty families, 0.34 for Isolation Forest, 0.92 for the supervised reference"
+    caption: First random row split · 60/25/15 · seed 42
+    cite: model.ipynb
+    speaker: Thomas
+    beat: Looks solved
+    notes: |
+      On a random row split, six of the seven novelty families reached an AP between 0.73 and
+      0.90; the autoencoder was best with 0.90 and even beat several published baselines we had
+      seen. Only Isolation Forest was clearly weak. The supervised reference was at 0.92. If we
+      had stopped here, we would have reported a near-solved problem. But the error analysis
+      kept pointing to the same easy cases, so we checked the split itself.
+    transition: And the split was the problem.
+
+  - layout: image-right
+    id: duplicates
+    title: But 77% of validation DoS repeated an input seen in training
+    bullets:
+      - "Fresh inputs only: supervised AP 0.92 → 0.35"
+      - "Fix: identical inputs stay in one partition"
+      - "24 patterns with both labels excluded"
+    image: assets/c2_duplicate_share.png
+    alt: "Bar chart: 77% of validation DoS and 78% of test DoS repeat a training input, against 17–18% of Normal"
+    cite: Deck 1
+    speaker: Thomas
+    beat: Turn
+    notes: |
+      Slide 12 of our exploration deck showed that many rows repeat the same measurements. In
+      the random split, 77 percent of validation DoS rows had an identical twin in training.
+      The supervised model had effectively memorised them: on fresh inputs its AP dropped from
+      0.92 to 0.35, and novelty recall at the cutoff fell from about 0.8 to about 0.2. The data
+      has no timestamps or hosts, so the strongest separation available is to keep identical
+      inputs in the same partition. In validation and test each distinct input counts once,
+      because identical inputs always get identical scores; repeats add weight, not evidence.
+      The 24 input patterns with both labels from slide 13 are excluded.
+    transition: Sebastian shows what this did to the numbers.
+
+  - layout: visual
+    id: honest-baseline
+    title: "Keeping identical inputs together cut AP to 0.12–0.54: the honest baseline"
+    image: assets/c3_split_effect.png
+    alt: "Paired bar chart: AP per family on the leaky random split versus the grouped split; every family drops, to between 0.12 and 0.54"
+    caption: DoS share of distinct validation inputs is 5.6%, so a random score reaches 0.056
+    cite: model.ipynb
+    speaker: Sebastian
+    beat: Problem
+    notes: |
+      Every family drops sharply. The autoencoder goes from 0.90 to 0.51, the One-Class SVM to
+      0.25, Isolation Forest to 0.12. Part of the drop is the lower DoS share: 5.6 percent of
+      distinct inputs instead of 15 percent, so the random baseline is 0.056 instead of 0.15.
+      The rest is real: the repeated DoS were mostly easy flows on unusual protocols. These
+      numbers are lower, but they now measure detection of traffic the model has not seen.
+      All improvements from here on are measured against this baseline.
+    transition: Where exactly do the models fail?
+
+  - layout: visual
+    id: error-measure
+    title: We measured errors per traffic group at one fixed cutoff
+    image: assets/c8_error_groups.png
+    alt: "Two bar charts for the One-Class SVM at its 1% false-alarm cutoff: missed DoS per group (0 of 198 unseen-protocol, 503 of 781 TCP/FIN, 304 of 403 HTTP) and false alarms per Normal group (7 of 9 IGMP)"
+    caption: "Example: One-Class SVM (gamma 1) before the kernel change"
+    cite: L9
+    speaker: Sebastian
+    beat: Problem
+    notes: |
+      This is how we measured errors, following Lecture 9 pages 96 to 100. Each model gets one
+      cutoff: the 99th percentile of its Normal validation scores, so about one percent false
+      alarms. Then every validation flow is a hit, a miss, a false alarm or correct. We count
+      misses and false alarms per traffic group: protocol and state, service, and low, middle or
+      high ranges of each measurement, with boundaries from the training data. Here, for the
+      One-Class SVM: all unseen-protocol DoS is caught, but 503 of 781 TCP/FIN attacks are
+      missed, and false alarms concentrate in small Normal groups like IGMP.
+    transition: Doing this for every family gave the same picture.
+
+  - layout: table
+    id: shared-failure
+    title: Every family misses DoS that looks like an ordinary TCP session
+    head: [Missed DoS, Unseen protocol, TCP/FIN, HTTP]
+    rows:
+      - [Autoencoder, "0%", "85%", "93%"]
+      - [LOF, "11%", "86%", "90%"]
+      - [One-Class SVM, "75%", "94%", "96%"]
+      - [Isolation Forest, "99%", "99%", "99%"]
+      - [Supervised, "0%", "90%", "97%"]
+    alt: "Table: miss rates at 1% false alarms on the grouped split; TCP/FIN and HTTP DoS is missed by 85–99% for every family, also the supervised model"
+    cite: model.ipynb
+    speaker: Sebastian
+    beat: Problem
+    notes: |
+      These are the baseline numbers on the grouped split. DoS on protocols never seen in Normal
+      training is easy for most families. DoS over TCP sessions that end normally, and HTTP, is
+      missed by 85 to 99 percent, by every family and even by the supervised model. The
+      per-group tables also showed each family's own failure: Isolation Forest flags rare
+      harmless groups like ARP, the Gaussian mixture flags every unusual category combination,
+      LOF has infinite densities from repeated training rows. Each is a mechanism we can test.
+    transition: So every change started from such a measured error.
+
+  - layout: visual
+    id: accept-reject
+    title: "Each change had to beat seed noise and fix its target error: 5 of 12 passed"
+    image: assets/c4_phase3_gain.png
+    alt: "Paired bar chart: AP per novelty family before and after the accepted changes; One-Class SVM 0.50 to 0.70, LOF 0.45 to 0.65, Gaussian mixture 0.41 to 0.62, autoencoder unchanged"
+    caption: "Rule: AP gain above the seed SD (0.01 if deterministic) and fewer errors in the targeted group"
+    cite: Log
+    speaker: Sebastian
+    beat: Hero
+    notes: |
+      We fixed the acceptance rule before the first experiment. A change is kept only if the
+      mean AP over five seeds rises by more than the seed standard deviation, and the error
+      group named in the hypothesis really improves. An AP gain without the second part would
+      be luck, not evidence. Five of twelve family changes passed; the seven rejected ones stay
+      in the notebook with their numbers. Two examples show the range.
+    transition: First, the family where it worked best.
+
+  - layout: visual
+    id: best-case
+    title: "One-Class SVM: two measured errors, the largest gain"
+    image: assets/c9_best_case.png
+    alt: "Step chart: One-Class SVM AP 0.25 at the start, 0.50 after widening the gamma grid, 0.70 with gamma 20; extra columns (best 0.66) rejected"
+    caption: Each bar names the measured error and the idea it led to
+    cite: model.ipynb
+    speaker: Sebastian
+    beat: Hero
+    notes: |
+      First error: the best setting sat at the edge of the grid, and half of the detected DoS
+      shared one maximum score. Explicit grids up to gamma 1 raised AP from 0.25 to 0.50. Second
+      error: missed TCP/FIN attacks were about 0.16 away from their nearest Normal inputs,
+      against 0.013 for Normal flows, but at gamma 1 a support vector still keeps 91 percent of
+      its influence at 0.3. So the boundary enclosed them. A narrower kernel, gamma 20, raised
+      AP to 0.70 and cut missed TCP/FIN attacks from 503 to 400. The third idea, extra columns,
+      made it worse and was rejected.
+    transition: And the family where nothing worked.
+
+  - layout: visual
+    id: worst-case
+    title: "Linear regression: three ideas from residual signs, none passed"
+    image: assets/c10_worst_case.png
+    alt: "Step chart: linear regression AP 0.34; positive residuals only 0.26, negative residuals only 0.12, four return targets 0.34, all rejected"
+    caption: "Same model, three scores; the hard DoS follows the linear Normal relations"
+    cite: N07b
+    speaker: Max
+    beat: Final fight
+    notes: |
+      The model predicts returned bytes from the request side; the score is the residual. Its
+      signs told a clear story: most false alarms were uploads with less return than predicted,
+      but the detected attacks on known protocols had less return too. Keeping only one sign
+      therefore lost either the false alarms or the hits. Predicting four return measurements,
+      as in notebook 07b, changed nothing. The reason is the hard case itself: TCP/FIN attacks
+      return exactly the bytes the linear formula expects. A good diagnosis does not guarantee
+      a fix.
+    transition: Could more columns give the models what they lack?
+
+  - layout: visual
+    id: extra-columns
+    title: Extra columns lift a supervised model to 0.81, not our best detector
+    image: assets/c6_extra_columns.png
+    alt: "Grouped bar chart: supervised AP rises from 0.54 to 0.81 with extra column groups, while the One-Class SVM falls from 0.70 to as low as 0.33"
+    caption: In no extra column is DoS outside the Normal range on its own
+    cite: Log
+    speaker: Max
+    beat: Final fight
+    notes: |
+      We used 13 of the dataset's columns. We screened the others on training rows only and
+      tested three groups: loss and jitter, TCP handshake times, connection counters. They hold
+      a lot of DoS information: the supervised reference climbs from 0.54 to 0.81. But a novelty
+      detector can only flag what is unusual, and in none of these columns is DoS outside the
+      Normal range on its own. The best novelty family gets worse with every group; only the
+      Gaussian mixture, PCA and linear regression gained a little.
+    transition: One group taught us something about the dataset itself.
+
+  - layout: visual
+    id: shortcut
+    title: Handshake times revealed the attacker's subnet, not the attack
+    image: assets/c11_shortcut.png
+    alt: "Two bar charts: with handshake times AP rises for autoencoder, Isolation Forest and Gaussian mixture on all inputs, but within subnets that contain DoS it falls for the first two and rises only for the Gaussian mixture"
+    caption: "Gain kept only if it holds within the subnets: Gaussian mixture adopted, the other two rejected"
+    cite: Log
+    speaker: Max
+    beat: Final fight
+    notes: |
+      Two thirds of the Normal training rows come from a part of the testbed that has no DoS at
+      all, recognisable from the TTL values. DoS looks like that Normal traffic but has slower
+      handshakes, because it comes from a different subnet. Before looking at the result we
+      fixed a check: the gain must hold on the validation inputs from positions that do contain
+      DoS. It did not for the autoencoder and Isolation Forest, so their gains were a location
+      shortcut and we rejected them. Only the Gaussian mixture's gain held.
+    transition: After these changes we chose the family and ran the test once.
+
+  - layout: metrics
+    id: test
+    title: On the locked test, the One-Class SVM reaches AP 0.74
+    metrics:
+      - {kicker: "Test AP", value: "0.74", text: "validation 0.70"}
+      - {kicker: "False alarms", value: "1.2%", text: "cutoff from validation"}
+      - {kicker: "Recall", value: "63%", text: "of distinct DoS"}
+      - {kicker: "Precision", value: "76%", text: "of alerts"}
+    image: assets/c12_test_groups.png
+    alt: "Bar chart: on test, 0 of 136 unseen-protocol DoS missed, 254 of 555 on seen protocols, 223 of 461 TCP/FIN, 156 of 257 HTTP"
+    cite: model.ipynb
+    speaker: Max
+    beat: Resolution
+    notes: |
+      The test stayed locked through all experiments. We chose the family with the best mean
+      validation AP, the One-Class SVM with gamma 20 on the 13 base columns, and checked that
+      every frozen pipeline reproduces its validation scores exactly. Then we scored test once.
+      AP is 0.74. The cutoff fixed on validation gives 1.2 percent false alarms on test, so the
+      calibration holds. Recall is 63 percent, and three of four alerts are real DoS. At the end
+      of phase 2, the best model reached 0.55 test AP and 42 percent recall.
+    transition: What does this allow us to claim?
+
+  - layout: table
+    id: claims
+    title: What we can and cannot claim from this evaluation
+    head: [Status, Point]
+    rows:
+      - [Can, "Leakage-free split, one locked test"]
+      - [Cannot, "Unbiased validation: reused 15 times"]
+      - [Open, "46% of seen-protocol DoS missed"]
+      - [Next, "Wider grids, PCA T² (step 11)"]
+    alt: "Table: what the evaluation supports, what it does not, the open problem and next steps"
+    cite: L9
+    speaker: Max
+    beat: Close
+    notes: |
+      We can claim a split without leakage, a test that was scored exactly once, and a cutoff
+      that kept its false-alarm rate on new data. We cannot claim that the validation numbers are
+      unbiased: about fifteen experiments used them. An earlier test partition was also seen
+      in previous work, and parts of UNSW-NB15 encode the testbed layout. The open problem is
+      DoS that looks like an ordinary TCP session: almost half is still missed. Next steps would
+      be the edges we hit in the grids and the extensions we noted but did not test. Thank you.
+
+  - layout: section
+    kicker: Appendix
+    title: Backup slides for questions
+    speaker: Max
+    notes: |
+      Backup only, shown on request.
+
+  - layout: visual
+    id: svm-gamma
+    title: One-Class SVM AP rises with a narrower kernel up to gamma 20
+    image: assets/c5_svm_gamma.png
+    alt: "Line chart: One-Class SVM validation AP rises with gamma, from 0.50 at the old grid edge gamma 1 to 0.70 at gamma 20"
+    caption: Best nu per gamma, log1p + StandardScaler inputs; 20 is again the edge of the tested range
+    cite: model.ipynb
+    speaker: Max
+    notes: |
+      Backup for the best case. AP rises at every step; nu matters little. Gamma 20 is the edge
+      of the tested range, so a still narrower kernel was not explored.
+
+  - layout: table
+    id: all-families
+    title: All families after phase 3
+    head: [Family, AP, Extra columns]
+    rows:
+      - [One-Class SVM, "0.697", "–"]
+      - [LOF, "0.651", "–"]
+      - [Gaussian mixture, "0.618", handshake]
+      - [Autoencoder, "0.505", "–"]
+      - [PCA, "0.407", "loss, jitter"]
+      - [Linear, "0.348", counters]
+      - [Isolation Forest, "0.338", "–"]
+    alt: "Table: final validation AP per novelty family and the extra columns it adopted"
+    cite: model.ipynb
+    speaker: Max
+    notes: |
+      Means over five seeds; deterministic families have no spread. The supervised reference
+      stays at 0.535 with the 13 base columns and reaches 0.813 with all three column groups.
+
+  - layout: table
+    id: weighting
+    title: Row weighting rests on about 20 effective DoS inputs
+    head: [Weighting, Effective DoS inputs]
+    rows:
+      - [Each input once, "1,153"]
+      - [1 + log(count), "821"]
+      - [Every row, "20"]
+    alt: "Table: effective number of DoS inputs under three weightings; row weighting leaves about 20"
+    cite: Log
+    speaker: Max
+    notes: |
+      Kish effective sample size of the DoS class in validation under three weightings. Row
+      weighting gives AP around 0.9 for most families, but it is dominated by a handful of
+      heavily repeated, easy inputs. We select on distinct inputs and report 1 + log(count) as
+      a fixed secondary view.
+
+  - layout: closing
+    id: sources
+    title: Sources for every number in this deck
+    bullets: ["Lecture 9 pp. 5, 81, 96–100; notebooks 03a, 07b", "model.ipynb; skills/MODELING_PHASES.md", "Moustafa and Slay (2015), UNSW-NB15"]
+    speaker: Max
+    notes: |
+      All numbers come from the executed notebook on branch phase3-improvements and the phase
+      log in the repository.
