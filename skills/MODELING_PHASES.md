@@ -179,10 +179,18 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Revisit in 3.2:** AP rises towards fewer neighbours and 5 is the smallest value tested; check smaller values and the effect of new features in step 3.2.
 
+#### PCA reconstruction
+
+**Which columns the score comes from (notebook 6.6, commit `bd98015`).** With the selected 29 of 31 components, the ten measurements are reconstructed perfectly (numerical error about 6e-15, 0% of every DoS score). The whole score comes from the category columns: the two dropped rare-category directions and the all-zero blocks of unseen protocols. The measurements are easy to reconstruct because on the log scale many are near-linear combinations of others (rate ≈ packets / duration, load ≈ bytes / duration); seven components already leave only 1.4% of their training variance.
+
+**Change rejected (notebook 6.7): reconstruction error on the measurements only**, component count reselected (1–30). Best AP 0.3654 (27 components) vs current 0.3767. Up to 18 components the measurement error is large but carries little DoS signal (AP 0.10–0.26, missed TCP/FIN at best 704 vs 740) and the unseen-protocol DoS is lost; from 19 components the unseen protocols return but missed TCP/FIN rises to 750–780. The hard regime fits the *linear* Normal relationships; the autoencoder's measurement score works better because it is non-linear. PCA's value with the current features is detecting unseen and rare categories.
+
+**Note for later (extension beyond the course):** Hotelling's T² measures the distance of a flow *within* the learned plane (squared projections divided by each component's variance) and is commonly combined with the reconstruction error. Not tried; worth testing once new features are added in step 3.2.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
 2. **One-Class SVM:** extend gamma beyond 1.
-3. **PCA:** a score on the numerical features only, as for the autoencoder in 7.5.
+3. **PCA:** a score on the numerical features only was tested in 6.7 and rejected; Hotelling's T² remains a later option.
 4. **Isolation Forest encoding:** a flag for unseen categories would not help, because Isolation Forest never splits on a feature that is constant in training (checked: 0 of 6,605 splits). Encoding each category by its training frequency is the candidate fix.
 5. **Family choice:** decide deliberately between the leading families (currently LOF family with neighbour distance, Gaussian mixture, autoencoder, One-Class SVM) before the final test runs again.
