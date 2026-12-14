@@ -272,6 +272,40 @@ The columns carry DoS information (supervised gain 0.15), but the novelty famili
 
 The autoencoder's and Isolation Forest's gains pass the acceptance rule but vanish within the positions: they come from recognising where a flow sits in the testbed (slow handshakes where similar Normal flows have almost none), not the attack. This confirms the screening concern about the handshake times.
 
+#### Position check for A, experiment C: connection counters (notebook 9.6–9.8)
+
+**PCA keeps A:** checked retroactively, its gain holds within the positions that contain DoS (AP 0.4953 → 0.5399).
+
+**Experiment C** (`ct_srv_src`, `ct_srv_dst`, `ct_dst_ltm`, `ct_src_ltm`, `ct_dst_src_ltm`, `ct_src_dport_ltm`, `ct_dst_sport_ltm`), with acceptance rule and position check:
+
+| Family | AP current | AP with C | Missed TCP/FIN | AP same positions | Decision |
+|---|---:|---:|---:|---:|---|
+| Logistic regression (supervised reference) | 0.5354 | **0.7158** | 702 → 480 | 0.6461 → 0.7946 | reference |
+| One-Class SVM | 0.6974 | 0.3296 | 400 → 781 | 0.7945 → 0.6113 | rejected |
+| LOF family | 0.6510 | 0.3444 | 504 → 700 | 0.7729 → 0.5788 | rejected |
+| Gaussian mixture (B + C) | 0.6177 | 0.5925 | 542 → 579 | 0.7181 → 0.6910 | rejected |
+| Autoencoder | 0.5054 | 0.3469 | 645 → 754 | 0.6592 → 0.5234 | rejected |
+| PCA (A + C) | 0.4074 | 0.4107 | 724 → 724 | 0.5399 → 0.5425 | rejected |
+| Linear regression | 0.3369 | 0.3478 | 730 → 718 | 0.5239 → 0.5428 | accepted, narrow margin |
+| Isolation Forest | 0.3380 | 0.2990 | 661 → 743 | 0.5871 → 0.5094 | rejected |
+
+The counters are the strongest group for a supervised model but harmful for novelty detection: DoS has low counter values (median 1) that are common among Normal flows. Linear regression adopts them by the rule (+0.0109, holds within positions), which is weak evidence given the margin and the questionable origin of the counters.
+
+#### Result of 3.2
+
+| Family | AP before 3.2 | AP after 3.2 | Extra columns |
+|---|---:|---:|---|
+| One-Class SVM | 0.6974 | 0.6974 | – |
+| LOF family | 0.6510 | 0.6510 | – |
+| Gaussian mixture | 0.5710 ± 0.0217 | **0.6177 ± 0.0162** | `tcprtt`, `synack`, `ackdat` |
+| Logistic regression (supervised reference) | 0.5354 | 0.5354 | – (reference) |
+| Autoencoder | 0.5054 ± 0.0270 | 0.5054 ± 0.0270 | – |
+| PCA | 0.3767 | **0.4074** | `sloss`, `dloss`, `dmean`, `sjit`, `djit` |
+| Linear regression | 0.3369 | **0.3478** | connection counters |
+| Isolation Forest | 0.3380 ± 0.0150 | 0.3380 ± 0.0150 | – |
+
+The further columns help a supervised model a lot but novelty detection only selectively, because in none of them is DoS unusual compared with Normal on its own. The planned revisits for Isolation Forest (single-feature extremes) and linear regression found no such column, as the screening predicted.
+
 ### Candidates derived from the error analyses
 
 1. **More columns from the dataset:** TTLs (`sttl`, `dttl`), TCP window and round-trip times (`swin`, `dwin`, `tcprtt`, `synack`, `ackdat`), mean packet sizes (`smean`, `dmean`), jitter, loss and the connection counters (`ct_*`). The target is the missed TCP/FIN and HTTP DoS. `sttl` and `ct_state_ttl` are known to separate the classes in UNSW-NB15 almost perfectly because of how the data was recorded; check whether they are realistic signals.
