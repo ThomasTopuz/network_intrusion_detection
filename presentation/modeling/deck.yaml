@@ -66,18 +66,20 @@ slides:
     id: workflow
     title: We followed the Lecture 9 workflow from split to a single test
     image: assets/c7_workflow.png
-    alt: "Process diagram: grouped split with Normal-only training, eight families compared by AP, error analysis at 1% false alarms, targeted changes accepted or rejected, then one test"
+    alt: "Process diagram: grouped split, eight families compared by AP, then a loop of error analysis and targeted changes repeated per family, and finally one test with the chosen family"
     cite: L9
     speaker: Thomas
     beat: Setup
     notes: |
       Every model is trained on Normal traffic only, so it has to recognise DoS as unusual
-      without ever seeing an attack. We tried eight families from the course: linear regression
-      residuals, Isolation Forest, LOF, One-Class SVM, PCA, an autoencoder and a Gaussian
-      mixture, plus logistic regression as a supervised reference. Average precision is our
-      threshold-free selection metric, as on Lecture 9 page 81. For the error analysis we fix
-      one cutoff per model, the 99th percentile of Normal validation scores, so about one
-      percent false alarms, and ask which groups of traffic are missed.
+      without ever seeing an attack. Seven of the eight families come from the course: linear
+      regression residuals, Isolation Forest, LOF, One-Class SVM, PCA and an autoencoder, plus
+      logistic regression as a supervised reference. The eighth, a Gaussian mixture, is our
+      extension; it generalises the Mahalanobis distance from Lecture 3. Average precision is
+      our threshold-free selection metric, as on Lecture 9 page 81. Then, as in the Lecture 9
+      workflow, error analysis and targeted changes form a loop per family: measure who is
+      missed at one percent false alarms, change one thing, accept or reject it, measure again.
+      Only at the very end is the test scored, once.
     transition: With this set-up, the first round looked very good.
 
   - layout: visual

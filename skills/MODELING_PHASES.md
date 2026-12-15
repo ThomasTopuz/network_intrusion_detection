@@ -188,7 +188,7 @@ The 1 + log(count) AP (9.2) is reported alongside as a secondary per-flow view; 
 
 **Change rejected (notebook 6.7): reconstruction error on the measurements only**, component count reselected (1–30). Best AP 0.3654 (27 components) vs current 0.3767. Up to 18 components the measurement error is large but carries little DoS signal (AP 0.10–0.26, missed TCP/FIN at best 704 vs 740) and the unseen-protocol DoS is lost; from 19 components the unseen protocols return but missed TCP/FIN rises to 750–780. The hard regime fits the *linear* Normal relationships; the autoencoder's measurement score works better because it is non-linear. PCA's value with the current features is detecting unseen and rare categories.
 
-**Note for later (extension beyond the course):** Hotelling's T² measures the distance of a flow *within* the learned plane (squared projections divided by each component's variance) and is commonly combined with the reconstruction error. Not tried; worth testing once new features are added in step 3.2.
+**Note for later (Lecture 3 pp. 10–17, latent-space version Lecture 5 p. 28):** Hotelling's T² measures the distance of a flow *within* the learned plane (squared projections divided by each component's variance) and is commonly combined with the reconstruction error. Not tried; worth testing once new features are added in step 3.2.
 
 #### Linear regression
 

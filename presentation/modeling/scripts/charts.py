@@ -98,19 +98,25 @@ ax.legend(loc="upper left", ncol=2)
 finish(fig, "c6_extra_columns.png")
 print("charts written to", OUT)
 
-# 7. Workflow: four steps as boxes with arrows
-from matplotlib.patches import FancyBboxPatch
-steps = [("Split", "train on Normal\nonly, grouped"), ("8 families", "one score each,\ncompared by AP"),
-         ("Error analysis", "who is missed at\n1% false alarms?"), ("Targeted changes", "accept or reject,\nthen test once")]
-fig, ax = plt.subplots(figsize=(W, 3.2))
-ax.set_xlim(0, 4); ax.set_ylim(0, 1); ax.axis("off")
+# 7. Workflow: split -> 8 families -> (error analysis <-> targeted changes, repeated) -> test once
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+steps = [("Split", "grouped,\nNormal-only training"), ("8 families", "one score each,\ncompared by AP"),
+         ("Error analysis", "who is missed at\n1% false alarms?"), ("Targeted changes", "one change,\naccept or reject"),
+         ("Test", "once, with the\nchosen family")]
+fig, ax = plt.subplots(figsize=(W, 3.6))
+ax.set_xlim(0, 5); ax.set_ylim(0, 1.25); ax.axis("off")
 for i, (head, text) in enumerate(steps):
-    ax.add_patch(FancyBboxPatch((i + 0.06, 0.12), 0.80, 0.76, boxstyle="round,pad=0.02,rounding_size=0.04",
-                                facecolor=SURFACE, edgecolor=ACCENT if i == 2 else GRID, linewidth=2.5 if i == 2 else 1.2))
-    ax.text(i + 0.46, 0.68, head, ha="center", va="center", fontsize=17, fontweight="bold", color=FG)
-    ax.text(i + 0.46, 0.38, text, ha="center", va="center", fontsize=15, color=FG)
-    if i < 3:
-        ax.annotate("", xy=(i + 1.05, 0.5), xytext=(i + 0.88, 0.5), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=2))
+    loop, final = i in (2, 3), i == 4
+    ax.add_patch(FancyBboxPatch((i + 0.05, 0.08), 0.82, 0.74, boxstyle="round,pad=0.02,rounding_size=0.04",
+                                facecolor=SURFACE, edgecolor=ACCENT if loop else (ACCENT2 if final else GRID),
+                                linewidth=2.5 if (loop or final) else 1.2))
+    ax.text(i + 0.46, 0.60, head, ha="center", va="center", fontsize=14.5, fontweight="bold", color=FG)
+    ax.text(i + 0.46, 0.32, text, ha="center", va="center", fontsize=13, color=FG)
+    if i < 4:
+        ax.annotate("", xy=(i + 1.04, 0.45), xytext=(i + 0.88, 0.45), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=2))
+ax.add_patch(FancyArrowPatch((3.46, 0.84), (2.46, 0.84), connectionstyle="arc3,rad=0.55", arrowstyle="-|>",
+                             mutation_scale=18, color=ACCENT, lw=2.2))
+ax.text(2.96, 1.17, "repeat per family", ha="center", va="center", fontsize=14, color=ACCENT, fontweight="bold")
 finish(fig, "c7_workflow.png")
 
 # 8. How errors were measured: One-Class SVM (gamma 1, before the kernel change) at its 1% cutoff, by traffic group
