@@ -98,7 +98,7 @@ slides:
 
   - layout: image-right
     id: duplicates
-    title: But 77% of validation DoS repeated an input seen in training
+    title: But 77% of validation DoS repeated an input from the training partition
     bullets:
       - "Fresh inputs only: supervised AP 0.92 → 0.35"
       - "Fix: identical inputs stay in one partition"
@@ -110,13 +110,32 @@ slides:
     beat: Turn
     notes: |
       Slide 12 of our exploration deck showed that many rows repeat the same measurements. In
-      the random split, 77 percent of validation DoS rows had an identical twin in training.
-      The supervised model had effectively memorised them: on fresh inputs its AP dropped from
-      0.92 to 0.35, and novelty recall at the cutoff fell from about 0.8 to about 0.2. The data
-      has no timestamps or hosts, so the strongest separation available is to keep identical
-      inputs in the same partition. In validation and test each distinct input counts once,
-      because identical inputs always get identical scores; repeats add weight, not evidence.
-      The 24 input patterns with both labels from slide 13 are excluded.
+      the random split, 77 percent of validation DoS rows had an identical twin in the training
+      partition. For the supervised model, which trains on DoS rows, that was real leakage: on
+      fresh inputs its AP fell from 0.92 to 0.35. The novelty models never see DoS in training,
+      so for them it was not memorisation. But the repeated DoS were mostly easy cases, and
+      counting every copy pulled their numbers up: on fresh inputs their recall at the cutoff
+      fell from about 0.8 to about 0.2.
+    transition: This is how we split the data instead.
+
+  - layout: visual
+    id: grouped-split
+    title: Whole groups of identical inputs go to one partition, and evaluation counts each input once
+    image: assets/c13_grouped_split.png
+    alt: "Three-step diagram: rows with identical features form a group; a group with both labels is removed; whole groups are split 60/25/15 into train, validation and test; in validation a group of three identical DoS rows becomes one row with weight 3, while training keeps every row"
+    caption: Illustrative rows; real data has 82,484 groups, 24 with both labels (782 rows) removed
+    cite: model.ipynb
+    speaker: Thomas
+    beat: Turn
+    notes: |
+      Three steps. First, all rows with exactly the same 13 feature values form a group; the
+      label plays no role in forming it. If a group contains both Normal and DoS, no model can
+      separate them, so the whole group is removed: 24 groups, 782 rows. Second, we split the
+      list of groups, not the rows, 60, 25 and 15 percent, stratified by label. All copies of an
+      input therefore land in the same partition, and the notebook asserts that no validation or
+      test input occurs in training. Third, validation and test count each distinct input once
+      and keep the number of copies as a weight; training keeps every row. One limit: only
+      exactly identical inputs are grouped.
     transition: Sebastian shows what this did to the numbers.
 
   - layout: visual

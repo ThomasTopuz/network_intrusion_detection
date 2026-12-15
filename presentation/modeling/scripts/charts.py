@@ -177,3 +177,50 @@ for bar, (n, k, t) in zip(bars, groups[::-1]):
     ax.text(bar.get_width() + 1, bar.get_y() + bar.get_height() / 2, f"{k} of {t} missed", va="center", fontsize=14)
 ax.set(xlim=(0, 100), xlabel="Missed DoS on test (%)"); ax.grid(axis="y", visible=False); ax.grid(axis="x", visible=True)
 finish(fig, "c12_test_groups.png")
+
+# 13. How the grouped split works (illustrative example rows, as in daten_split_erklaerung.md)
+from matplotlib.patches import FancyBboxPatch, Rectangle
+fig, ax = plt.subplots(figsize=(W, H))
+ax.set_xlim(0, 12); ax.set_ylim(0, 6.2); ax.axis("off")
+GROUP_COLORS = {7: ACCENT, 8: ACCENT2, 9: MUTED}
+def row(x, y, text, group, label, crossed=False, w=3.3):
+    ax.add_patch(Rectangle((x, y), w, 0.48, facecolor=SURFACE, edgecolor=GROUP_COLORS[group], linewidth=2))
+    ax.text(x + 0.12, y + 0.24, text, va="center", fontsize=13, color=FG)
+    ax.text(x + w - 0.12, y + 0.24, label, va="center", ha="right", fontsize=13, color=FG, fontweight="bold")
+    if crossed:
+        ax.plot([x, x + w], [y + 0.24, y + 0.24], color=FG, linewidth=1.5)
+# step 1
+ax.text(0.1, 5.85, "1  Group identical inputs", fontsize=16, fontweight="bold", color=FG)
+rows = [("tcp http FIN 1000 B", 7, "Normal"), ("tcp http FIN 1000 B", 7, "Normal"),
+        ("udp dns CON 146 B", 8, "DoS"), ("udp dns CON 146 B", 8, "DoS"), ("udp dns CON 146 B", 8, "DoS"),
+        ("tcp - INT 200 B", 9, "Normal"), ("tcp - INT 200 B", 9, "DoS")]
+for i, (text, g, lab) in enumerate(rows):
+    row(0.1, 5.1 - i * 0.62, text, g, lab, crossed=(g == 9))
+ax.text(1.75, 0.55, "group 9 has both labels:\nremoved everywhere", ha="center", fontsize=13, color=MUTED)
+# step 2
+ax.text(4.2, 5.85, "2  Split whole groups 60 / 25 / 15", fontsize=16, fontweight="bold", color=FG)
+for j, (name, groups) in enumerate([("Train", [7]), ("Validation", [8]), ("Test", [])]):
+    x = 4.2 + j * 1.25
+    ax.add_patch(FancyBboxPatch((x, 1.3), 1.1, 4.1, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor="white", edgecolor=GRID, linewidth=1.5))
+    ax.text(x + 0.55, 5.05, name, ha="center", fontsize=13, fontweight="bold", color=FG)
+    for k, g in enumerate(groups):
+        n = 2 if g == 7 else 3
+        for r in range(n):
+            ax.add_patch(Rectangle((x + 0.15, 4.35 - r * 0.45), 0.8, 0.36, facecolor=GROUP_COLORS[g], edgecolor="white"))
+        ax.text(x + 0.55, 4.35 - n * 0.45 + 0.1, f"group {g}", ha="center", fontsize=12, color=FG)
+ax.text(4.2 + 2 * 1.25 + 0.55, 4.2, "other\ngroups", ha="center", fontsize=12, color=MUTED)
+ax.text(6.0, 0.55, "all copies of an input stay together:\nno input in two partitions", ha="center", fontsize=13, color=MUTED)
+# step 3
+ax.text(8.3, 5.85, "3  Count each input once", fontsize=16, fontweight="bold", color=FG)
+ax.text(8.3, 5.05, "Validation, group 8:", fontsize=13, color=FG)
+for r in range(3):
+    ax.add_patch(Rectangle((8.3, 4.35 - r * 0.45), 0.8, 0.36, facecolor=ACCENT2, edgecolor="white"))
+ax.annotate("", xy=(9.95, 3.98), xytext=(9.25, 3.98), arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=2))
+ax.add_patch(Rectangle((10.1, 3.8), 0.8, 0.36, facecolor=ACCENT2, edgecolor="white"))
+ax.text(11.0, 3.98, "weight 3", va="center", fontsize=13, color=FG)
+ax.text(8.3, 2.55, "Train, group 7:", fontsize=13, color=FG)
+for r in range(2):
+    ax.add_patch(Rectangle((8.3, 1.85 - r * 0.45), 0.8, 0.36, facecolor=ACCENT, edgecolor="white"))
+ax.text(9.3, 1.65, "keeps both rows", va="center", fontsize=13, color=FG)
+ax.text(10.05, 0.55, "repeats add weight, not evidence;\nweights kept for a per-flow view", ha="center", fontsize=13, color=MUTED)
+finish(fig, "c13_grouped_split.png")
