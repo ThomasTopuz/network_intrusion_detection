@@ -181,22 +181,25 @@ slides:
 
   - layout: visual
     id: error-measure
-    title: We measured misses per traffic group, before and after the kernel change
+    title: "Error analysis in three steps: one cutoff, label every input, count per group"
     image: assets/c8_error_groups.png
-    alt: "Paired bar chart of missed DoS per traffic group for the One-Class SVM at its 1% false-alarm cutoff: TCP/FIN 503 of 781 missed at gamma 1 and 400 at gamma 20, HTTP 304 to 264, one-way UDP/INT 63 to 65, unseen protocol 0 in both"
-    caption: "One-Class SVM, validation (notebook 5.5 and 5.7): γ 1, ν 0.01 vs γ 20, ν 0.05"
+    alt: "Three panels for the final One-Class SVM on validation. One: score distributions of Normal and DoS with the cutoff at the 99th percentile of Normal scores. Two: 685 DoS caught, 468 missed, 195 false alarms, 19,267 Normal correct. Three: missed DoS per traffic group: unseen protocol 0 of 198, TCP/FIN 400 of 781, HTTP 264 of 403, one-way UDP/INT 65 of 84"
+    caption: "Example: final One-Class SVM (γ 20, ν 0.05), validation, each distinct input once; groups overlap"
     cite: L9
     speaker: Sebastian
     beat: Problem
     notes: |
-      This is how we measured errors, following Lecture 9 pages 96 to 100. Each model gets one
-      cutoff: the 99th percentile of its Normal validation scores, so about one percent false
-      alarms. Then every validation input is a hit, a miss, a false alarm or correct, and we count
-      misses and false alarms per traffic group. Here for the One-Class SVM. In grey, after phase
-      2: unseen protocols are all caught, but 503 of 781 TCP/FIN attacks are missed. That finding
-      led to the narrower kernel; in blue, the final model misses 400. One-way UDP attacks barely
-      move. False alarms stay spread over ordinary traffic in both: the largest group is TCP/FIN,
-      121 and 144 of almost 15,000 Normal flows.
+      This is how we analysed errors for every family, following Lecture 9 pages 96 to 100.
+      Step one: AP looks at the whole ranking, so to see concrete errors we fix one cutoff, the
+      99th percentile of the model's scores on Normal validation traffic. That means about one
+      percent false alarms, the same for every family, so families are comparable. Step two: every
+      validation input becomes caught, missed, a false alarm or correct. For our final One-Class
+      SVM that is 685 caught and 468 missed attacks, and 195 false alarms out of almost 19,500
+      Normal flows. Step three: we count these per traffic group, by protocol, state and service.
+      Here the unseen protocols are all caught, but 400 of 781 attacks in ordinary TCP sessions
+      are missed. False alarms concentrate there as well: 144 of the 195 are TCP/FIN. Each such
+      group is a hypothesis for a change, and the same group decides afterwards whether the change
+      helped.
     transition: Doing this for every family gave the same picture.
 
   - layout: table
