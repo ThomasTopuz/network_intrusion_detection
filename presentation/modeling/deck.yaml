@@ -27,6 +27,7 @@ meta:
     - {key: Deck 1, cite: "Our exploration deck, slides 12–14 (repeated measurements, conflicting labels, task)"}
     - {key: model.ipynb, cite: "Our notebook model.ipynb, sections 1–10 (executed, branch phase3-improvements)"}
     - {key: Log, cite: "skills/MODELING_PHASES.md: all experiments, decisions and numbers"}
+    - {key: Split note, cite: "daten_split_erklaerung.md: group sizes and the five-group thought experiment (20 random runs, re-computed)"}
     - {key: UNSW-NB15, cite: "Moustafa, N. and Slay, J. (2015): UNSW-NB15, MilCIS 2015"}
   qa:
     - q: Why not keep the random split and just report it?
@@ -136,7 +137,27 @@ slides:
       test input occurs in training. Third, validation and test count each distinct input once
       and keep the number of copies as a weight; training keeps every row. One limit: only
       exactly identical inputs are grouped.
-    transition: Sebastian shows what this did to the numbers.
+    transition: Sebastian shows why counting each input once matters.
+
+  - layout: visual
+    id: five-groups
+    title: Counting every row, a model that knows only five DoS patterns reaches AP 0.71
+    image: assets/c14_five_groups.png
+    alt: "Two bar charts: a model that only recognises the 5 largest DoS groups scores AP 0.06 per distinct input, like random, but 0.61 on validation and 0.71 on test when every row counts"
+    caption: "The 5 largest DoS groups are one unas mini-flow and hold 43% (validation) and 55% (test) of DoS rows"
+    cite: Split note
+    speaker: Sebastian
+    beat: Turn
+    notes: |
+      Why count each input once, even after the grouped split? Because the groups are very
+      uneven. The five largest DoS groups are all the same mini-flow: protocol unas, two packets,
+      200 bytes, no answer, differing only in a few microseconds of duration. Together they hold
+      43 percent of the validation DoS rows and 55 percent of the test rows; one input alone
+      appears 1,671 times in test. A model that recognises only these five inputs and guesses
+      everywhere else would get AP 0.61 on validation and 0.71 on test if every row counted. Per
+      distinct input it stays at about 0.06, the level of random guessing, which is the right verdict
+      for a model that knows five of more than a thousand attack patterns.
+    transition: With both fixes in place, here are the honest numbers.
 
   - layout: visual
     id: honest-baseline
@@ -213,7 +234,7 @@ slides:
       group named in the hypothesis really improves. An AP gain without the second part would
       be luck, not evidence. Five of twelve family changes passed; the seven rejected ones stay
       in the notebook with their numbers. Two examples show the range.
-    transition: First, the family where it worked best.
+    transition: Max shows the family where it worked best.
 
   - layout: visual
     id: best-case
@@ -222,7 +243,7 @@ slides:
     alt: "Step chart: One-Class SVM AP 0.25 at the start, 0.50 after widening the gamma grid, 0.70 with gamma 20; extra columns (best 0.66) rejected"
     caption: Each bar names the measured error and the idea it led to
     cite: model.ipynb
-    speaker: Sebastian
+    speaker: Max
     beat: Hero
     notes: |
       First error: the best setting sat at the edge of the grid, and half of the detected DoS
@@ -372,20 +393,25 @@ slides:
 
   - layout: table
     id: weighting
-    title: Row weighting rests on about 20 effective DoS inputs
-    head: [Weighting, Effective DoS inputs]
+    title: "Counting every row, almost every model looks excellent: 0.89–0.95"
+    head: [Model, AP per input, AP per row]
     rows:
-      - [Each input once, "1,153"]
-      - [1 + log(count), "821"]
-      - [Every row, "20"]
-    alt: "Table: effective number of DoS inputs under three weightings; row weighting leaves about 20"
-    cite: Log
+      - [One-Class SVM, "0.70", "0.95"]
+      - [LOF, "0.65", "0.93"]
+      - [Gaussian mixture, "0.57", "0.94"]
+      - [Logistic (supervised), "0.54", "0.95"]
+      - [Autoencoder, "0.51", "0.93"]
+      - [PCA, "0.38", "0.91"]
+      - [Linear regression, "0.34", "0.89"]
+    alt: "Table: validation AP per distinct input (0.34 to 0.70) against AP with every row counted (0.89 to 0.95) for each model"
+    cite: model.ipynb
     speaker: Max
     notes: |
-      Kish effective sample size of the DoS class in validation under three weightings. Row
-      weighting gives AP around 0.9 for most families, but it is dominated by a handful of
-      heavily repeated, easy inputs. We select on distinct inputs and report 1 + log(count) as
-      a fixed secondary view.
+      Notebook section 9.2, before the feature experiments. Counted per row, the heavily repeated
+      unas groups dominate: every model flags them, so all models score 0.89 to 0.95 and the
+      ranking changes (LOF drops from second to fourth, logistic regression rises from fourth to
+      second). The effective number of independent DoS cases is then about 20, against 1,153
+      per distinct input and 821 with 1 + log(count).
 
   - layout: closing
     id: sources

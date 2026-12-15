@@ -224,3 +224,15 @@ for r in range(2):
 ax.text(9.3, 1.65, "keeps both rows", va="center", fontsize=13, color=FG)
 ax.text(10.05, 0.55, "repeats add weight, not evidence;\nweights kept for a per-flow view", ha="center", fontsize=13, color=MUTED)
 finish(fig, "c13_grouped_split.png")
+
+# 14. Thought experiment: a model that only recognises the 5 largest DoS groups (mean of 20 random runs, verified)
+fig, axes = plt.subplots(1, 2, figsize=(W, H), sharey=True)
+for ax, title, rand, top in [(axes[0], "Each distinct input once (our metric)", [0.057, 0.056], [0.063, 0.065]),
+                             (axes[1], "Every row counted", [0.22, 0.26], [0.61, 0.71])]:
+    x = np.arange(2); w = 0.36
+    ax.bar(x - w / 2 - 0.01, rand, w, color=MUTED, label="Random scores")
+    b = ax.bar(x + w / 2 + 0.01, top, w, color=ACCENT2, label="Knows only the 5 largest DoS groups")
+    labels(ax, b)
+    ax.set_xticks(x, ["Validation", "Test"]); ax.set_title(title, fontsize=17); ax.set_ylim(0, 0.85)
+axes[0].set_ylabel("AP"); axes[0].legend(loc="upper left", fontsize=14)
+finish(fig, "c14_five_groups.png")
