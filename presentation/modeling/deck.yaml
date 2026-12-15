@@ -181,21 +181,22 @@ slides:
 
   - layout: visual
     id: error-measure
-    title: We measured errors per traffic group at one fixed cutoff
+    title: We measured misses per traffic group, before and after the kernel change
     image: assets/c8_error_groups.png
-    alt: "Two bar charts for the One-Class SVM at its 1% false-alarm cutoff: missed DoS per group (0 of 198 unseen-protocol, 503 of 781 TCP/FIN, 304 of 403 HTTP) and false alarms per Normal group (7 of 9 IGMP)"
-    caption: "Example: One-Class SVM (gamma 1) before the kernel change"
+    alt: "Paired bar chart of missed DoS per traffic group for the One-Class SVM at its 1% false-alarm cutoff: TCP/FIN 503 of 781 missed at gamma 1 and 400 at gamma 20, HTTP 304 to 264, one-way UDP/INT 63 to 65, unseen protocol 0 in both"
+    caption: "One-Class SVM, validation (notebook 5.5 and 5.7): γ 1, ν 0.01 vs γ 20, ν 0.05"
     cite: L9
     speaker: Sebastian
     beat: Problem
     notes: |
       This is how we measured errors, following Lecture 9 pages 96 to 100. Each model gets one
       cutoff: the 99th percentile of its Normal validation scores, so about one percent false
-      alarms. Then every validation flow is a hit, a miss, a false alarm or correct. We count
-      misses and false alarms per traffic group: protocol and state, service, and low, middle or
-      high ranges of each measurement, with boundaries from the training data. Here, for the
-      One-Class SVM: all unseen-protocol DoS is caught, but 503 of 781 TCP/FIN attacks are
-      missed, and false alarms concentrate in small Normal groups like IGMP.
+      alarms. Then every validation input is a hit, a miss, a false alarm or correct, and we count
+      misses and false alarms per traffic group. Here for the One-Class SVM. In grey, after phase
+      2: unseen protocols are all caught, but 503 of 781 TCP/FIN attacks are missed. That finding
+      led to the narrower kernel; in blue, the final model misses 400. One-way UDP attacks barely
+      move. False alarms stay spread over ordinary traffic in both: the largest group is TCP/FIN,
+      121 and 144 of almost 15,000 Normal flows.
     transition: Doing this for every family gave the same picture.
 
   - layout: table

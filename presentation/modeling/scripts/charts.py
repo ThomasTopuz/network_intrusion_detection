@@ -119,17 +119,18 @@ ax.add_patch(FancyArrowPatch((3.46, 0.84), (2.46, 0.84), connectionstyle="arc3,r
 ax.text(2.96, 1.17, "repeat per family", ha="center", va="center", fontsize=14, color=ACCENT, fontweight="bold")
 finish(fig, "c7_workflow.png")
 
-# 8. How errors were measured: One-Class SVM (gamma 1, before the kernel change) at its 1% cutoff, by traffic group
-fig, axes = plt.subplots(1, 2, figsize=(W, H))
-miss = [("Unseen protocol", 0, 198), ("TCP/FIN", 503, 781), ("HTTP", 304, 403), ("UDP/INT one-way", 63, 84)]
-alarms = [("TCP/FIN", 121, 14956), ("High spkts, middle dpkts", 10, 115), ("Low sbytes, no return", 9, 97), ("IGMP", 7, 9)]
-for ax, rows, color, title in [(axes[0], miss, ACCENT2, "Missed DoS"), (axes[1], alarms, ACCENT, "False alarms on Normal")]:
-    names = [r[0] for r in rows][::-1]; rates = [100 * r[1] / r[2] for r in rows][::-1]
-    bars = ax.barh(names, rates, color=color, height=0.55)
-    for bar, (n, k, total) in zip(bars, rows[::-1]):
-        ax.text(bar.get_width() + 1.5, bar.get_y() + bar.get_height() / 2, f"{k} of {total:,}", va="center", fontsize=14, color=FG)
-    ax.set(xlim=(0, 118), xlabel="Share of the group (%)", title=title)
-    ax.title.set_fontsize(17); ax.grid(axis="y", visible=False); ax.grid(axis="x", visible=True)
+# 8. How errors were measured: missed DoS per traffic group at each model's 1% cutoff, before and after the kernel change
+fig, ax = plt.subplots(figsize=(W, H))
+groups = [("Unseen protocol", 198, 0, 0), ("TCP/FIN", 781, 503, 400), ("HTTP", 403, 304, 264), ("UDP/INT one-way", 84, 63, 65)]
+y = np.arange(len(groups))[::-1]; h = 0.36
+for yi, (name, total, before, after) in zip(y, groups):
+    b1 = ax.barh(yi + h / 2 + 0.01, 100 * before / total, h, color=MUTED, label="γ 1 (after phase 2)" if yi == y[0] else None)
+    b2 = ax.barh(yi - h / 2 - 0.01, 100 * after / total, h, color=ACCENT, label="γ 20 (after phase 3, final)" if yi == y[0] else None)
+    ax.text(100 * before / total + 1, yi + h / 2, f"{before} of {total}", va="center", fontsize=14, color=FG)
+    ax.text(100 * after / total + 1, yi - h / 2, f"{after} of {total}", va="center", fontsize=14, color=FG)
+ax.set_yticks(y, [g[0] for g in groups]); ax.set(xlim=(0, 100), xlabel="Missed DoS at 1% false alarms (% of the group)")
+ax.grid(axis="y", visible=False); ax.grid(axis="x", visible=True)
+ax.legend(loc="upper right", fontsize=14)
 finish(fig, "c8_error_groups.png")
 
 
